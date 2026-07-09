@@ -1,0 +1,50 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+.pnpm-store/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+# reference materials (large assets)
+docs/info/
+
+# MetaTrack audio: 112 MB, exceeds GitHub's 100 MB file limit.
+# Keep the ORIGINAL untouched file locally: copy it from
+# docs/info/marven/makrotrek-2.0.wav (md5 973a5542c2b1ffa0d27b9cce9b5caaa3).
+assets/audio/metatrack.wav
