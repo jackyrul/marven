@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { StayTimer } from '@/components/Breathing';
-import { Button, Chip, Chips, ErrorNote, Eyebrow, Field, Heading, IntensityPicker, Panel, Screen, SupportCard, text, useGoBack } from '@/components/ui';
+import { Button, Chip, Chips, ErrorNote, Eyebrow, Field, Heading, IntensityPicker, Note, Panel, Screen, SupportCard, text, useGoBack } from '@/components/ui';
 import { colors } from '@/constants/EtherealModernism';
 import { getMethod, laws, summarizeAnswers, type Answers, type Method, type MethodStep } from '@/constants/methods';
 import { guideContext } from '@/lib/ai/context';
@@ -88,9 +88,9 @@ function MethodFlow({ method }: { method: Method }) {
     return (
       <Screen onBack={goBack}>
         <Heading eyebrow={`${lawTitle} · ${method.minutes} min`} title={method.title} body={method.tagline} />
-        <Panel>
+        <Note>
           <Text style={text.body}>{method.why}</Text>
-        </Panel>
+        </Note>
         {full ? (
           <Panel>
             <Text style={text.strong}>You already hold {MAX_ACTIVE_DESIRES} desires</Text>
@@ -110,9 +110,9 @@ function MethodFlow({ method }: { method: Method }) {
         <View style={{ height: 24 }} />
         <Heading eyebrow={method.title} title={method.closing} />
         {answers[method.headline]?.trim() ? (
-          <Panel>
+          <Note>
             <Text style={[text.section, { color: colors.primary }]}>“{answers[method.headline].trim()}”</Text>
-          </Panel>
+          </Note>
         ) : null}
         {blockIds.length > 0 ? (
           <Panel>

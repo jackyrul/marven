@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Field, Heading, IconButton, LinkRow, Panel, Screen, SupportCard, text, useGoBack } from '@/components/ui';
+import { Button, Field, Heading, IconButton, LinkRow, Note, Panel, Screen, SupportCard, text, useGoBack } from '@/components/ui';
 import { colors } from '@/constants/EtherealModernism';
 import { formatClock, formatWhen } from '@/lib/dates';
 import { sessionHref } from '@/lib/guide';
@@ -56,12 +56,12 @@ export default function BlockScreen() {
       )}
       {needsSupport(`${block.title} ${block.thought}`) ? <SupportCard /> : null}
 
-      <Panel>
+      <Note>
         <Text style={text.body}>{[block.emotion, block.body].filter(Boolean).join(' · ')}</Text>
         {block.thought && block.thought !== block.title ? <Text style={text.body}>“{block.thought}”</Text> : null}
         {block.linkedDesire ? <Text style={text.caption}>Stands between you and: {block.linkedDesire}</Text> : null}
         <Text style={text.caption}>Added {formatWhen(block.createdAt).toLowerCase()} at {block.intensityInitial}/10</Text>
-      </Panel>
+      </Note>
 
       <Button
         icon="wave"

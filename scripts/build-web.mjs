@@ -7,7 +7,8 @@ const DIST = 'dist';
 const base = JSON.parse(readFileSync('app.json', 'utf8')).expo.experiments.baseUrl;
 const build = process.env.GITHUB_SHA ?? execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 
-execFileSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', DIST], {
+// --clear: Metro's cache would keep the build id of an earlier build, and the app would ask to update forever.
+execFileSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', DIST, '--clear'], {
   stdio: 'inherit',
   env: { ...process.env, EXPO_PUBLIC_BUILD_ID: build },
 });

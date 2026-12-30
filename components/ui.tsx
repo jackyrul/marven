@@ -83,6 +83,11 @@ export function Panel({ children, style }: PropsWithChildren<{ style?: StyleProp
   return <View style={[styles.panel, style]}>{children}</View>;
 }
 
+/** Words to read. No box around them: a Panel holding only text looks like a Field to type in. */
+export function Note({ children }: PropsWithChildren) {
+  return <View style={styles.note}>{children}</View>;
+}
+
 export function Button(props: {
   label: string;
   onPress: () => void;
@@ -280,6 +285,7 @@ const styles = StyleSheet.create({
   caption: text.caption,
   eyebrow: { ...typography.labelMd, fontSize: 12, lineHeight: 16, letterSpacing: 1.4, textTransform: 'uppercase', color: colors.secondary },
   panel: { backgroundColor: colors.softIvory, borderRadius: radii.card, borderWidth: 1, borderColor: 'rgba(199,197,205,0.35)', padding: 18, gap: 12 },
+  note: { borderLeftWidth: 2, borderLeftColor: colors.gold, paddingLeft: 16, gap: 8 },
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 50, paddingHorizontal: 20, paddingVertical: 12, borderRadius: radii.pill, borderWidth: 1, borderColor: 'transparent' },
   buttonText: { ...typography.labelMd, fontSize: 15, letterSpacing: 0.2, textAlign: 'center', flexShrink: 1 },
   primary: { backgroundColor: colors.primary },
