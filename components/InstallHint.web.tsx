@@ -32,7 +32,7 @@ export function InstallHint() {
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={text.strong}>Put Marven on your Home Screen first</Text>
         <Text style={text.caption}>
-          Tap Share, then “Add to Home Screen”, and start from the icon. It opens full screen and works offline. Notes
+          Tap Share (on newer iPhones it is inside the ••• button), then “Add to Home Screen”, and start from the icon. It opens full screen and works offline. Notes
           made here in the browser stay in the browser.
         </Text>
       </View>

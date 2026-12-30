@@ -4,6 +4,7 @@ import { PlayerContext, type Player } from '@/lib/player/context';
 import { tracks } from '@/lib/player/tracks';
 import { useClock } from '@/lib/player/useClock';
 import { repeatWav } from '@/lib/player/wav';
+import { BASE_URL } from '@/lib/version';
 import { useAppState, type TrackId } from '@/state/AppState';
 
 /** About six minutes of seamless sound per wrap, and still light enough for a phone. */
@@ -118,7 +119,12 @@ export function PlayerProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     const session = navigator.mediaSession;
     if (!session) return;
-    session.metadata = new MediaMetadata({ title: 'MetaTrack', artist: tracks[track].title, album: 'Marven' });
+    session.metadata = new MediaMetadata({
+      title: 'MetaTrack',
+      artist: tracks[track].title,
+      album: 'Marven',
+      artwork: [{ src: `${BASE_URL}/icons/icon-512.png`, sizes: '512x512', type: 'image/png' }],
+    });
     session.setActionHandler('play', play);
     session.setActionHandler('pause', pause);
   }, [track, play, pause]);

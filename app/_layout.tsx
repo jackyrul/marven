@@ -48,6 +48,7 @@ function Gate() {
         <Stack.Protected guard={onboarding.completed}>
           <Stack.Screen name="(tabs)" />
         </Stack.Protected>
+        <Stack.Screen name="metatrack/index" options={dark} />
         <Stack.Screen name="metatrack/session/[blockId]" options={dark} />
       </Stack>
       <MiniPlayer />
