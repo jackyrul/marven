@@ -1,248 +1,104 @@
-import { Link } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, etherealStyles, spacing, typography } from '@/constants/EtherealModernism';
+import { Button, ErrorNote, Eyebrow, Heading, Panel, Screen, text, useGoBack } from '@/components/ui';
+import { colors } from '@/constants/EtherealModernism';
+import { patternRecords } from '@/lib/ai/context';
+import { useAiAccount } from '@/lib/ai/key';
+import type { Patterns } from '@/lib/ai/schemas';
+import { useAi } from '@/lib/ai/useAi';
 import { useAppState } from '@/state/AppState';
 
-export default function ProgressDashboardScreen() {
-  const { blocks } = useAppState();
+export default function PatternsScreen() {
+  const router = useRouter();
+  const goBack = useGoBack('/me');
+  const store = useAppState();
+  const hasKey = useAiAccount().key.length > 0;
+  const { busy, error, run } = useAi();
+  const [patterns, setPatterns] = useState<Patterns | null>(null);
 
-  const totalBlocks = blocks.length;
-  const activeCount = blocks.filter((item) => item.status === 'Active').length;
-  const softenedCount = blocks.filter((item) => item.status === 'Softened').length;
-  const releasedCount = blocks.filter((item) => item.status === 'Released').length;
+  const { blocks, sessions } = store;
+  const counts = new Map<string, number>();
+  blocks.forEach((block) => counts.set(block.emotion, (counts.get(block.emotion) ?? 0) + 1));
+  const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const most = top[0]?.[1] ?? 1;
 
-  const changedBlocks = blocks.filter((item) => item.intensityCurrent !== item.intensityInitial);
-  const avgReductionPct =
-    changedBlocks.length === 0
-      ? 0
-      : Math.round(
-          (changedBlocks.reduce((sum, block) => {
-            const delta = block.intensityInitial - block.intensityCurrent;
-            return sum + (delta / Math.max(block.intensityInitial, 1)) * 100;
-          }, 0) /
-            changedBlocks.length) *
-            10
-        ) / 10;
+  // Only blocks that were worked on: untouched ones would hide the change.
+  const worked = blocks.filter((block) => sessions.some((session) => session.blockId === block.id));
+  const before = worked.reduce((sum, block) => sum + block.intensityInitial, 0);
+  const now = worked.reduce((sum, block) => sum + block.intensityCurrent, 0);
+  const softer = before > 0 ? Math.round(((before - now) / before) * 100) : 0;
 
-  const totalInitial = blocks.reduce((sum, block) => sum + block.intensityInitial, 0);
-  const totalCurrent = blocks.reduce((sum, block) => sum + block.intensityCurrent, 0);
-  const overallShift = Math.max(totalInitial - totalCurrent, 0);
-  const hasBlocks = blocks.length > 0;
-  const hasChangedBlocks = changedBlocks.length > 0;
-  const recentBlocks = blocks.slice(0, 4);
+  if (blocks.length === 0) {
+    return (
+      <Screen onBack={goBack}>
+        <Heading title="Patterns need a few blocks first" body="Name what charges you for a couple of days. Then you will see what comes back." />
+        <Button label="Name a feeling" onPress={() => router.push('/flow/emotional-support')} />
+      </Screen>
+    );
+  }
 
   return (
-    <ScrollView style={etherealStyles.screen} contentContainerStyle={styles.scrollContent}>
-      <View style={[etherealStyles.screenContent, styles.container]}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Progress Dashboard</Text>
-          <Text style={styles.subtitle}>A supportive view of how your emotional load is shifting.</Text>
-        </View>
-
-        {!hasBlocks ? (
-          <View style={[etherealStyles.glassPanel, styles.metricCard]}>
-            <Text style={styles.metricTitle}>Your progress will appear here</Text>
-            <Text style={styles.metricBody}>
-              Start with one emotional check-in and MetaTrack session to begin your progress history.
-            </Text>
-            <Link href="/flow/emotional-support" asChild>
-              <Pressable style={[etherealStyles.buttonPrimary, styles.emptyStateAction]}>
-                <Text style={etherealStyles.buttonPrimaryText}>Create first block</Text>
-              </Pressable>
-            </Link>
-          </View>
-        ) : (
-          <>
-            <View style={[etherealStyles.glassPanel, styles.metricCard]}>
-              <Text style={styles.metricTitle}>
-                {hasChangedBlocks
-                  ? `Average intensity reduced by ${avgReductionPct}%`
-                  : 'Average intensity reduction will update soon'}
-              </Text>
-              <Text style={styles.metricBody}>
-                {hasChangedBlocks
-                  ? 'Based on sessions where intensity changed after MetaTrack.'
-                  : 'Complete one more before-and-after check to reveal this trend.'}
-              </Text>
+    <Screen onBack={goBack}>
+      <Heading
+        title={softer > 0 ? `What you worked with is ${softer}% softer` : 'What comes up for you'}
+        body={softer > 0 ? `Across ${worked.length} ${worked.length === 1 ? 'block' : 'blocks'} and ${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'}.` : undefined}
+      />
+      <Panel>
+        <Text style={text.strong}>What comes up most</Text>
+        {top.map(([emotion, count]) => (
+          <View key={emotion} style={{ gap: 5 }}>
+            <View style={styles.between}>
+              <Text style={text.body}>{emotion}</Text>
+              <Text style={text.body}>{count}</Text>
             </View>
-
-            <View style={[etherealStyles.glassPanel, styles.metricCard]}>
-              <Text style={styles.metricTitle}>Overall intensity shift</Text>
-              <Text style={styles.metricBody}>
-                Total moved: {overallShift} points ({totalInitial} {'->'} {totalCurrent})
-              </Text>
-            </View>
-          </>
-        )}
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Block states</Text>
-          <View style={styles.stateGrid}>
-            <View style={styles.stateBox}>
-              <Text style={styles.stateValue}>{activeCount}</Text>
-              <Text style={styles.stateLabel}>Active</Text>
-            </View>
-            <View style={styles.stateBox}>
-              <Text style={styles.stateValue}>{softenedCount}</Text>
-              <Text style={styles.stateLabel}>Softened</Text>
-            </View>
-            <View style={styles.stateBox}>
-              <Text style={styles.stateValue}>{releasedCount}</Text>
-              <Text style={styles.stateLabel}>Released</Text>
+            <View style={styles.track}>
+              <View style={[styles.fill, { width: `${(count / most) * 100}%` }]} />
             </View>
           </View>
-        </View>
+        ))}
+      </Panel>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Recent changes</Text>
-          {recentBlocks.length === 0 ? (
-            <View style={[etherealStyles.glassPanel, styles.emptyRow]}>
-              <Text style={styles.emptyRowText}>No block updates yet.</Text>
-            </View>
-          ) : (
-            recentBlocks.map((block) => {
-              const changed = block.intensityInitial !== block.intensityCurrent;
-              return (
-                <View key={block.id} style={[etherealStyles.glassPanel, styles.blockRow]}>
-                  <Text style={styles.blockTitle}>{block.title}</Text>
-                  <Text style={styles.blockMeta}>
-                    {changed
-                      ? `${block.intensityInitial} -> ${block.intensityCurrent}`
-                      : `Current ${block.intensityCurrent}`}
-                  </Text>
-                </View>
-              );
-            })
-          )}
-        </View>
-
-        <View style={styles.footerActions}>
-          <Link href="/blocks" asChild>
-            <Pressable style={etherealStyles.buttonPrimary}>
-              <Text style={etherealStyles.buttonPrimaryText}>Open Blocks</Text>
-            </Pressable>
-          </Link>
-          <Link href="/today" asChild>
-            <Pressable style={styles.secondaryAction}>
-              <Text style={styles.secondaryActionText}>Back to Today</Text>
-            </Pressable>
-          </Link>
-        </View>
-
-        <Text style={styles.meta}>Total tracked blocks: {totalBlocks}</Text>
-      </View>
-    </ScrollView>
+      {patterns ? (
+        <>
+          <Text style={[text.body, { color: colors.onSurface, fontSize: 18, lineHeight: 27 }]}>{patterns.summary}</Text>
+          {patterns.themes.map((theme) => (
+            <Panel key={theme.belief}>
+              <Eyebrow>Maybe underneath</Eyebrow>
+              <Text style={text.section}>{theme.belief}</Text>
+              <Text style={text.body}>{theme.evidence}</Text>
+              <Button
+                kind="secondary"
+                icon="plus"
+                label="This is mine, add it"
+                onPress={() => {
+                  const block = store.createBlock({ title: theme.belief, emotion: 'Core belief', body: '', thought: '', intensity: 7, source: 'guide' });
+                  router.push(`/blocks/${block.id}` as Href);
+                }}
+              />
+            </Panel>
+          ))}
+        </>
+      ) : null}
+      {error ? <ErrorNote>{error}</ErrorNote> : null}
+      {hasKey ? (
+        <Button
+          kind={patterns ? 'quiet' : 'primary'}
+          icon="star"
+          busy={busy}
+          label={busy ? 'Looking for the thread…' : patterns ? 'Look again' : 'Find what connects them'}
+          onPress={() => void run((claude) => claude.findPatterns(patternRecords(store))).then((found) => found && setPatterns(found))}
+        />
+      ) : (
+        <Button kind="secondary" icon="star" label="Add a Claude key to find what connects them" onPress={() => router.push('/settings')} />
+      )}
+    </Screen>
   );
 }
 
-const styles = {
-  scrollContent: {
-    paddingBottom: 88,
-  },
-  container: {
-    paddingTop: 8,
-    gap: spacing.stackMd,
-  },
-  header: {
-    gap: 6,
-  },
-  title: {
-    ...typography.headlineLgMobile,
-  },
-  subtitle: {
-    ...typography.bodyMd,
-    color: colors.onSurfaceVariant,
-  },
-  metricCard: {
-    gap: 6,
-  },
-  metricTitle: {
-    ...typography.bodyLg,
-    color: colors.primary,
-    fontWeight: '600' as const,
-  },
-  metricBody: {
-    ...typography.bodyMd,
-    color: colors.onSurfaceVariant,
-  },
-  emptyStateAction: {
-    marginTop: 8,
-    alignSelf: 'flex-start' as const,
-  },
-  section: {
-    gap: 10,
-  },
-  sectionTitle: {
-    ...typography.headlineMd,
-  },
-  stateGrid: {
-    flexDirection: 'row' as const,
-    gap: 8,
-  },
-  stateBox: {
-    flex: 1,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(199, 197, 205, 0.25)',
-    backgroundColor: colors.surfaceContainerLowest,
-    alignItems: 'center' as const,
-    paddingVertical: 10,
-    gap: 2,
-  },
-  stateValue: {
-    ...typography.bodyLg,
-    color: colors.primary,
-    fontWeight: '700' as const,
-  },
-  stateLabel: {
-    ...typography.caption,
-    color: colors.onSurfaceVariant,
-    textTransform: 'uppercase' as const,
-    letterSpacing: 0.6,
-  },
-  blockRow: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    justifyContent: 'space-between' as const,
-    gap: 12,
-  },
-  blockTitle: {
-    ...typography.bodyMd,
-    color: colors.onSurface,
-    flex: 1,
-    fontWeight: '600' as const,
-  },
-  blockMeta: {
-    ...typography.caption,
-    color: colors.onSurfaceVariant,
-  },
-  emptyRow: {
-    paddingVertical: 16,
-  },
-  emptyRowText: {
-    ...typography.bodyMd,
-    color: colors.onSurfaceVariant,
-  },
-  footerActions: {
-    gap: 10,
-  },
-  secondaryAction: {
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(199, 197, 205, 0.25)',
-    backgroundColor: colors.surfaceContainerLowest,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    minHeight: 46,
-  },
-  secondaryActionText: {
-    ...typography.labelMd,
-    color: colors.primary,
-  },
-  meta: {
-    ...typography.caption,
-    color: colors.outline,
-    textAlign: 'center' as const,
-  },
-};
+const styles = StyleSheet.create({
+  between: { flexDirection: 'row', justifyContent: 'space-between' },
+  track: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceContainer, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3, backgroundColor: colors.lavender },
+});

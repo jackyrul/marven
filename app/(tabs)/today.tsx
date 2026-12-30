@@ -1,441 +1,110 @@
-import { Link, type Href } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
-import type { ComponentProps } from 'react';
-import { useMemo } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, etherealStyles, spacing, typography } from '@/constants/EtherealModernism';
+import { Icon } from '@/components/Icon';
+import { InstallHint } from '@/components/InstallHint';
+import { Button, Eyebrow, night, Screen, text } from '@/components/ui';
+import { colors, radii } from '@/constants/EtherealModernism';
+import { laws } from '@/constants/methods';
+import { dayPath, dayPhase, type DayStep } from '@/lib/guide';
 import { useAppState } from '@/state/AppState';
 
-type SymbolName = ComponentProps<typeof SymbolView>['name'];
+const GREETING = { morning: 'Good morning', day: 'Good day', evening: 'Good evening', night: 'Good night' };
 
-type QuickAction = {
-  label: string;
-  iconName: SymbolName;
-  iconBg: string;
-  iconTint: string;
-  href: Href;
-};
-
-type PlanItem = {
-  title: string;
-  duration: string;
-  iconName: SymbolName;
-  href: Href;
-};
-
-export default function TodayTabScreen() {
-  const { currentIntention, activeBlock, blocks, sessions, journalEntries } = useAppState();
-  const hasActiveBlock = Boolean(activeBlock);
-  const activeBlockId = activeBlock?.id;
-  const blockTitle = activeBlock?.title ?? 'No active blocks';
-  const blockIntensity = activeBlock?.intensityCurrent ?? 0;
-  const blocksCount = blocks.length;
-  const journalCount = journalEntries.length;
-  const practicesCount = sessions.length;
-
-  const todayPlan = useMemo(() => {
-    const metatrackDuration = activeBlock ? '10 min' : '5 min';
-    return [
-      {
-        title: 'Morning Segmentation',
-        duration: '3 min',
-        iconName: 'sunrise.fill',
-        href: '/practice/new-segment',
-      },
-      {
-        title: 'MetaTrack Release',
-        duration: metatrackDuration,
-        iconName: 'waveform.path.ecg',
-        href: '/practice/evening-release',
-      },
-      {
-        title: 'Evening Workshop',
-        duration: '15 min',
-        iconName: 'moon.stars.fill',
-        href: '/practice/evening-workshop',
-      },
-    ] satisfies PlanItem[];
-  }, [activeBlock]);
-
-  const todayStart = useMemo(() => {
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    return now.getTime();
+/** The app stays open for days on a phone, so the clock has to move by itself. */
+function useNow(): number {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
   }, []);
-  const capturedToday = blocks.some((block) => block.createdAt >= todayStart);
+  return now;
+}
 
-  const quickActions = useMemo<QuickAction[]>(
-    () => [
-      {
-        label: 'I feel bad',
-        iconName: 'face.dashed',
-        iconBg: '#ffe3df',
-        iconTint: '#b42318',
-        href: '/flow/emotional-support',
-      },
-      {
-        label: 'New segment',
-        iconName: 'plus.circle.fill',
-        iconBg: '#e8ebff',
-        iconTint: colors.primary,
-        href: '/practice/new-segment',
-      },
-      {
-        label: 'Release block',
-        iconName: 'lock.open.fill',
-        iconBg: '#eadff3',
-        iconTint: '#5b4a6a',
-        href: activeBlock ? (`/metatrack/session/${activeBlock.id}` as Href) : '/blocks',
-      },
-      {
-        label: 'Workshop',
-        iconName: 'moon.stars.fill',
-        iconBg: '#ede8ff',
-        iconTint: '#403b73',
-        href: '/practice/evening-workshop',
-      },
-    ],
-    [activeBlock]
-  );
+export default function TodayScreen() {
+  const router = useRouter();
+  const store = useAppState();
+  const now = useNow();
+  const { steps, current } = dayPath(store, now);
+  const go = (href: string) => router.push(href as Href);
 
   return (
-    <View style={etherealStyles.screen}>
-      <View style={styles.auraTop} />
-      <View style={styles.auraSide} />
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={[etherealStyles.screenContent, styles.container]}>
-        <View style={styles.header}>
-          <Text style={styles.greeting}>Conscious Life</Text>
-          <Text style={styles.headerEyebrow}>Today</Text>
-          <Text style={styles.subtitle}>Continue your conscious path.</Text>
-        </View>
+    <Screen>
+      <View style={{ gap: 4, paddingTop: 8 }}>
+        <Text accessibilityRole="header" style={[text.title, { fontSize: 32, lineHeight: 40 }]}>{GREETING[dayPhase(now)]}</Text>
+        <Text style={text.body}>{store.currentIntention}</Text>
+      </View>
 
-        <View style={etherealStyles.glassPanel}>
-          <Text style={styles.sectionLabel}>Current Intention</Text>
-          <Text style={styles.intentionText}>&quot;{currentIntention}&quot;</Text>
-        </View>
+      <InstallHint />
 
-        <View style={styles.quickActionsGrid}>
-          {quickActions.map((action) => (
-            <View key={action.label} style={styles.quickActionTile}>
-              <Link href={action.href} asChild>
-                <Pressable style={styles.quickActionCard}>
-                  <View style={[styles.quickActionIconWrap, { backgroundColor: action.iconBg }]}>
-                    <SymbolView name={action.iconName} size={16} tintColor={action.iconTint} />
-                  </View>
-                  <Text style={styles.quickActionLabel}>{action.label}</Text>
-                </Pressable>
-              </Link>
-            </View>
-          ))}
-        </View>
-
-        <View style={[etherealStyles.glassPanel, styles.activeBlockCard]}>
-          <Text style={styles.sectionLabel}>Active Block</Text>
-          <Text style={styles.blockTitle}>{blockTitle}</Text>
-          <Text style={styles.blockMeta}>
-            {hasActiveBlock
-              ? `Intensity: ${blockIntensity}/10`
-              : 'When something feels heavy, create a new block and release it with MetaTrack.'}
-          </Text>
-          <Link
-            href={activeBlockId ? (`/metatrack/session/${activeBlockId}` as Href) : '/flow/emotional-support'}
-            asChild>
-            <Pressable style={[etherealStyles.buttonPrimary, styles.blockButton]}>
-              <Text style={etherealStyles.buttonPrimaryText}>
-                {hasActiveBlock ? 'Continue Release' : 'Create Block'}
-              </Text>
+      <View style={{ gap: 10 }}>
+        {steps.map((step, index) =>
+          index === current ? (
+            <CurrentStep key={step.id} step={step} onPress={() => go(step.offer.href)} />
+          ) : (
+            <Pressable
+              key={step.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${step.label}. ${step.done ? step.doneNote : step.offer.title}`}
+              onPress={() => go(step.offer.href)}
+              style={styles.row}>
+              <View style={[styles.mark, step.done ? styles.markDone : null]}>
+                {step.done ? <Icon name="check" size={16} color={colors.tertiary} /> : null}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={text.caption}>{step.label}</Text>
+                <Text style={[text.strong, step.done ? { color: colors.onSurfaceVariant, fontWeight: '400' } : null]}>
+                  {step.done ? step.doneNote : step.offer.title}
+                </Text>
+              </View>
             </Pressable>
-          </Link>
-        </View>
+          )
+        )}
+      </View>
 
-        {!capturedToday ? (
-          <View style={[etherealStyles.glassPanel, styles.captureCard]}>
-            <Text style={styles.blockMeta}>
-              Did you notice any emotional charge today? Capturing it while it is fresh makes the
-              evening release much easier.
-            </Text>
-            <Link href="/flow/emotional-support" asChild>
-              <Pressable style={styles.planSecondaryAction}>
-                <Text style={styles.planSecondaryActionText}>Capture a feeling</Text>
-              </Pressable>
-            </Link>
-          </View>
-        ) : null}
+      {current === -1 ? (
+        <Text style={[text.body, { textAlign: 'center' }]}>
+          {steps.every((step) => step.done)
+            ? 'All three steps are done. Nothing more is needed from you today.'
+            : 'That is enough for now. The next step opens later today.'}
+        </Text>
+      ) : null}
 
-        <View style={[etherealStyles.glassPanel, styles.libraryCard]}>
-          <Text style={styles.sectionLabel}>Program Library</Text>
-          <Text style={styles.blockMeta}>
-            Browse known programs by life sphere — money, relationships, health and more. Mark what
-            resonates and release it.
-          </Text>
-          <Link href="/library" asChild>
-            <Pressable style={styles.planSecondaryAction}>
-              <Text style={styles.planSecondaryActionText}>Open library</Text>
-            </Pressable>
-          </Link>
-        </View>
+      <Pressable accessibilityRole="button" onPress={() => go('/guide')} style={styles.ask}>
+        <Icon name="message" size={20} color={colors.secondary} />
+        <Text style={[text.body, { flex: 1 }]}>Tell me what is going on…</Text>
+      </Pressable>
+    </Screen>
+  );
+}
 
-        <View style={styles.planSection}>
-          <Text style={styles.sectionTitle}>Today&apos;s Plan</Text>
-          {todayPlan.map((item) => (
-            <Link key={item.title} href={item.href} asChild>
-              <Pressable style={[etherealStyles.glassPanel, styles.planItem]}>
-                <View style={styles.planIconWrap}>
-                  <SymbolView name={item.iconName} size={16} tintColor={colors.secondary} />
-                </View>
-                <View style={styles.planBody}>
-                  <Text style={styles.planTitle}>{item.title}</Text>
-                  <Text style={styles.planDuration}>{item.duration}</Text>
-                </View>
-              </Pressable>
-            </Link>
-          ))}
-          <Link href="/practices" asChild>
-            <Pressable style={styles.planSecondaryAction}>
-              <Text style={styles.planSecondaryActionText}>Explore practices library</Text>
-            </Pressable>
-          </Link>
-        </View>
-
-        <View style={[etherealStyles.glassPanel, styles.summaryCard]}>
-          <Text style={styles.sectionTitle}>Progress Summary</Text>
-          <View style={styles.summaryGrid}>
-            <View style={styles.summaryBox}>
-              <Text style={styles.summaryValue}>{practicesCount}</Text>
-              <Text style={styles.summaryLabel}>Practices</Text>
-            </View>
-            <View style={styles.summaryBox}>
-              <Text style={styles.summaryValue}>{blocksCount}</Text>
-              <Text style={styles.summaryLabel}>Blocks</Text>
-            </View>
-            <View style={styles.summaryBox}>
-              <Text style={styles.summaryValue}>{journalCount}</Text>
-              <Text style={styles.summaryLabel}>Journal</Text>
-            </View>
-          </View>
-          <Link href="/progress" asChild>
-            <Pressable style={styles.progressAction}>
-              <Text style={styles.progressActionText}>View progress</Text>
-            </Pressable>
-          </Link>
-        </View>
-        </View>
-      </ScrollView>
+function CurrentStep({ step, onPress }: { step: DayStep; onPress: () => void }) {
+  return (
+    <View style={styles.hero}>
+      <Eyebrow color={colors.gold}>{step.label}</Eyebrow>
+      <Text style={[text.title, { color: night.text }]}>{step.offer.title}</Text>
+      <Text style={[text.body, { color: night.soft }]}>{step.offer.body}</Text>
+      <Button kind="gold" icon={step.offer.icon} label={step.offer.cta} onPress={onPress} style={{ marginTop: 8 }} />
+      <Text style={[text.caption, { color: night.soft, textAlign: 'center' }]}>{laws[step.law].idea}</Text>
     </View>
   );
 }
 
-const styles = {
-  auraTop: {
-    position: 'absolute' as const,
-    top: -120,
-    right: -90,
-    width: 300,
-    height: 300,
-    borderRadius: 150,
-    backgroundColor: 'rgba(184, 169, 201, 0.12)',
-  },
-  auraSide: {
-    position: 'absolute' as const,
-    top: 180,
-    left: -120,
-    width: 250,
-    height: 250,
-    borderRadius: 125,
-    backgroundColor: 'rgba(212, 175, 55, 0.08)',
-  },
-  scrollContent: {
-    paddingBottom: 104,
-  },
-  container: {
-    paddingTop: 8,
-    gap: spacing.stackMd,
-  },
-  header: {
-    gap: 6,
-  },
-  greeting: {
-    ...typography.headlineLg,
-    fontSize: 36,
-    lineHeight: 42,
-    textAlign: 'center' as const,
-    alignSelf: 'stretch' as const,
-  },
-  headerEyebrow: {
-    ...etherealStyles.sectionEyebrow,
-    textAlign: 'center' as const,
-    alignSelf: 'stretch' as const,
-    marginBottom: 0,
-  },
-  subtitle: {
-    ...typography.bodyMd,
-    color: colors.onSurfaceVariant,
-  },
-  sectionLabel: {
-    ...typography.labelMd,
-    color: colors.tertiary,
-    marginBottom: 8,
-    textTransform: 'uppercase' as const,
-    letterSpacing: 1.1,
-  },
-  sectionTitle: {
-    ...typography.headlineMd,
-    fontSize: 30,
-    lineHeight: 36,
-  },
-  intentionText: {
-    ...typography.bodyLg,
-    color: colors.onSurface,
-    fontWeight: '500' as const,
-  },
-  quickActionsGrid: {
-    flexDirection: 'row' as const,
-    flexWrap: 'wrap' as const,
-    justifyContent: 'space-between' as const,
-    marginTop: -2,
-    rowGap: 10,
-  },
-  quickActionTile: {
-    width: '48%' as const,
-  },
-  quickActionCard: {
-    width: '100%' as const,
-    minHeight: 104,
-    justifyContent: 'center' as const,
-    alignItems: 'center' as const,
-    gap: 10,
-    paddingVertical: 16,
-    paddingHorizontal: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.82)',
-    borderWidth: 1,
-    borderColor: 'rgba(199, 197, 205, 0.35)',
-    borderRadius: 18,
-  },
-  quickActionIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-  },
-  quickActionLabel: {
-    ...typography.bodyMd,
-    color: colors.onSurface,
-    fontWeight: '600' as const,
-    textAlign: 'center' as const,
-  },
-  activeBlockCard: {
-    gap: 6,
-    borderWidth: 1,
-    borderColor: 'rgba(184, 169, 201, 0.6)',
-  },
-  blockTitle: {
-    ...typography.bodyLg,
-    color: colors.onSurface,
-    fontWeight: '500' as const,
-  },
-  blockMeta: {
-    ...typography.bodyMd,
-    color: colors.onSurfaceVariant,
-  },
-  blockButton: {
-    marginTop: 8,
-    alignSelf: 'flex-start' as const,
-  },
-  captureCard: {
-    gap: 6,
-    borderColor: 'rgba(212, 175, 55, 0.35)',
-  },
-  libraryCard: {
-    gap: 6,
-  },
-  planSection: {
+const styles = StyleSheet.create({
+  hero: { backgroundColor: night.background, borderRadius: radii.card, padding: 22, gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingHorizontal: 18, borderRadius: radii.card },
+  mark: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: colors.outlineVariant, alignItems: 'center', justifyContent: 'center' },
+  markDone: { borderColor: 'rgba(212,175,55,0.6)', backgroundColor: 'rgba(212,175,55,0.16)' },
+  ask: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 12,
-  },
-  planItem: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: 12,
-    paddingVertical: 14,
-  },
-  planIconWrap: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    backgroundColor: 'rgba(184, 169, 201, 0.16)',
-  },
-  planBody: {
-    flexDirection: 'row' as const,
-    flex: 1,
-    alignItems: 'center' as const,
-    justifyContent: 'space-between' as const,
-    gap: 8,
-  },
-  planTitle: {
-    ...typography.bodyMd,
-    color: colors.onSurface,
-    fontWeight: '600' as const,
-    flex: 1,
-  },
-  planDuration: {
-    ...typography.caption,
-    color: colors.onSurfaceVariant,
-  },
-  planSecondaryAction: {
-    borderRadius: 16,
+    minHeight: 56,
+    paddingHorizontal: 18,
+    borderRadius: 28,
     borderWidth: 1,
-    borderColor: 'rgba(199, 197, 205, 0.25)',
-    backgroundColor: colors.surfaceContainerLowest,
-    paddingVertical: 12,
-    alignItems: 'center' as const,
+    borderColor: colors.lavender,
+    backgroundColor: colors.softIvory,
   },
-  planSecondaryActionText: {
-    ...typography.labelMd,
-    color: colors.primary,
-  },
-  summaryCard: {
-    gap: 12,
-  },
-  summaryGrid: {
-    flexDirection: 'row' as const,
-    gap: 10,
-  },
-  summaryBox: {
-    flex: 1,
-    borderRadius: 12,
-    backgroundColor: colors.surfaceContainerLowest,
-    borderWidth: 1,
-    borderColor: 'rgba(199, 197, 205, 0.25)',
-    alignItems: 'center' as const,
-    paddingVertical: 10,
-    gap: 2,
-  },
-  summaryValue: {
-    ...typography.bodyLg,
-    color: colors.primary,
-    fontWeight: '700' as const,
-  },
-  summaryLabel: {
-    ...typography.caption,
-    color: colors.onSurfaceVariant,
-    textTransform: 'uppercase' as const,
-    letterSpacing: 0.6,
-  },
-  progressAction: {
-    marginTop: 4,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(199, 197, 205, 0.25)',
-    backgroundColor: colors.surfaceContainerLowest,
-    paddingVertical: 12,
-    alignItems: 'center' as const,
-  },
-  progressActionText: {
-    ...typography.labelMd,
-    color: colors.primary,
-  },
-};
+});

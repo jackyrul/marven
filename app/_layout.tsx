@@ -1,91 +1,58 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { useFonts } from 'expo-font';
+import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useColorScheme } from '@/components/useColorScheme';
+import { MiniPlayer } from '@/components/MiniPlayer';
+import { night } from '@/components/ui';
+import { UpdateNotice } from '@/components/UpdateNotice';
+import { colors } from '@/constants/EtherealModernism';
+import { PlayerProvider } from '@/lib/player/PlayerProvider';
 import { AppStateProvider, useAppState } from '@/state/AppState';
 
-export {
-  // Catch any errors thrown by the Layout component.
-  ErrorBoundary,
-} from 'expo-router';
+export { ErrorBoundary } from 'expo-router';
 
-export const unstable_settings = {
-  // Start with onboarding flow before entering tabs.
-  initialRouteName: 'onboarding/welcome',
-};
+void SplashScreen.preventAutoHideAsync();
 
-// Prevent the splash screen from auto-hiding before asset loading is complete.
-SplashScreen.preventAutoHideAsync();
+const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.background } };
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({
-    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
-  });
-
-  // Expo Router uses Error Boundaries to catch errors in the navigation tree.
-  useEffect(() => {
-    if (error) throw error;
-  }, [error]);
-
-  useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded]);
-
-  if (!loaded) {
-    return null;
-  }
-
-  return <RootLayoutNav />;
-}
-
-function RootLayoutNav() {
-  const colorScheme = useColorScheme();
-  const insets = useSafeAreaInsets();
-  const topInset = Math.max(insets.top, 10);
-
   return (
     <AppStateProvider>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <GatedStack topInset={topInset} />
+      <ThemeProvider value={theme}>
+        <Gate />
       </ThemeProvider>
     </AppStateProvider>
   );
 }
 
-function GatedStack({ topInset }: { topInset: number }) {
-  const { onboarding } = useAppState();
+function Gate() {
+  const { onboarding, hasHydrated } = useAppState();
+  const insets = useSafeAreaInsets();
+  const paddingTop = Math.max(insets.top, 10);
 
+  useEffect(() => {
+    if (hasHydrated) void SplashScreen.hideAsync();
+  }, [hasHydrated]);
+
+  if (!hasHydrated) return null;
+
+  const dark = { contentStyle: { paddingTop, backgroundColor: night.background } };
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: {
-          paddingTop: topInset,
-          backgroundColor: '#fbf9f5',
-        },
-      }}>
-      <Stack.Protected guard={!onboarding.completed}>
-        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-      </Stack.Protected>
-      <Stack.Protected guard={onboarding.completed}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      </Stack.Protected>
-      <Stack.Screen name="flow" options={{ headerShown: false }} />
-      <Stack.Screen
-        name="metatrack/session/[blockId]"
-        options={{
-          contentStyle: {
-            paddingTop: topInset,
-            backgroundColor: '#0f1221',
-          },
-        }}
-      />
-    </Stack>
+    <PlayerProvider>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { paddingTop, backgroundColor: colors.background } }}>
+        <Stack.Protected guard={!onboarding.completed}>
+          <Stack.Screen name="onboarding" />
+        </Stack.Protected>
+        <Stack.Protected guard={onboarding.completed}>
+          <Stack.Screen name="(tabs)" />
+        </Stack.Protected>
+        <Stack.Screen name="metatrack/index" options={dark} />
+        <Stack.Screen name="metatrack/session/[blockId]" options={dark} />
+      </Stack>
+      <MiniPlayer />
+      <UpdateNotice />
+    </PlayerProvider>
   );
 }

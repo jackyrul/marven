@@ -65,8 +65,12 @@ export const radii = {
 } as const;
 
 export const fonts = {
-  headline: Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' }),
-  body: Platform.select({ ios: 'System', android: 'sans-serif', default: 'sans-serif' }),
+  headline: Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, "Times New Roman", serif' }),
+  body: Platform.select({
+    ios: 'System',
+    android: 'sans-serif',
+    default: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  }),
 } as const;
 
 /** Typography tokens → React Native TextStyle */
