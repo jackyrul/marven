@@ -1,309 +1,115 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, etherealStyles, spacing, typography } from '@/constants/EtherealModernism';
-import { getSphereById, makeProgramId } from '@/constants/programLibrary';
-import { useAppState, type Block } from '@/state/AppState';
+import { Button, Heading, Panel, Screen, SupportCard, text, useGoBack } from '@/components/ui';
+import { colors } from '@/constants/EtherealModernism';
+import { describeProgram, getSphereById, makeProgramId, type ProgramSphere } from '@/constants/programLibrary';
+import { sessionHref } from '@/lib/guide';
+import { needsSupport } from '@/lib/safety';
+import { releaseQueue, useAppState } from '@/state/AppState';
 
-type Row = {
-  programId: string;
-  text: string;
-  block: Block | undefined;
-};
+/** The protocol ranks blocks 3, 2, 1. One tap both marks a program and ranks it. */
+const ANSWERS = [
+  { label: 'Strongly', intensity: 9 },
+  { label: 'Somewhat', intensity: 6 },
+  { label: 'A little', intensity: 3 },
+];
 
-export default function LibrarySphereScreen() {
-  const router = useRouter();
-  const { sphereId } = useLocalSearchParams<{ sphereId?: string }>();
-  const { blocks, createBlock } = useAppState();
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [intensity, setIntensity] = useState(6);
-
-  const sphere = getSphereById(sphereId ?? '');
-
-  const rows = useMemo<Row[]>(() => {
-    if (!sphere) {
-      return [];
-    }
-    const blockByProgramId = new Map(
-      blocks
-        .filter((block) => block.libraryProgramId)
-        .map((block) => [block.libraryProgramId as string, block])
-    );
-    return sphere.programs.map((text, index) => {
-      const programId = makeProgramId(sphere.id, index);
-      return { programId, text, block: blockByProgramId.get(programId) };
-    });
-  }, [sphere, blocks]);
-
-  const releasedCount = rows.filter((row) => row.block?.status === 'Released').length;
-  const markedCount = rows.filter((row) => row.block).length;
-
+export default function SphereScreen() {
+  const { sphereId } = useLocalSearchParams<{ sphereId: string }>();
+  const goBack = useGoBack('/practice');
+  const sphere = getSphereById(sphereId);
   if (!sphere) {
     return (
-      <View style={[etherealStyles.screen, styles.missingWrap]}>
-        <Text style={styles.missingText}>This sphere does not exist.</Text>
-        <Pressable style={etherealStyles.buttonPrimary} onPress={() => router.replace('/library')}>
-          <Text style={etherealStyles.buttonPrimaryText}>Back to library</Text>
-        </Pressable>
-      </View>
+      <Screen onBack={goBack}>
+        <Heading title="This section does not exist" />
+      </Screen>
+    );
+  }
+  return <Review key={sphere.id} sphere={sphere} />;
+}
+
+function Review({ sphere }: { sphere: ProgramSphere }) {
+  const router = useRouter();
+  const goBack = useGoBack('/practice');
+  const { blocks, libraryCursor, setLibraryCursor, createBlock, deleteBlock } = useAppState();
+  const total = sphere.programs.length;
+  const index = Math.min(libraryCursor[sphere.id] ?? 0, total);
+  // Undo removes only the block made by the last tap, never an older one with history.
+  const [lastBlock, setLastBlock] = useState<{ index: number; id: string } | null>(null);
+  const mine = releaseQueue(blocks).filter((block) => block.libraryProgramId?.startsWith(`${sphere.id}-`));
+
+  const answer = (intensity: number | null) => {
+    const programId = makeProgramId(sphere.id, index);
+    const known = blocks.some((block) => block.libraryProgramId === programId);
+    if (intensity !== null && !known) {
+      const block = createBlock({
+        title: describeProgram(sphere.programs[index]).title,
+        emotion: sphere.title,
+        body: '',
+        thought: '',
+        intensity,
+        source: 'library',
+        libraryProgramId: programId,
+      });
+      setLastBlock({ index, id: block.id });
+    } else {
+      setLastBlock(null);
+    }
+    setLibraryCursor(sphere.id, index + 1);
+  };
+
+  const undo = () => {
+    if (lastBlock?.index === index - 1) deleteBlock(lastBlock.id);
+    setLastBlock(null);
+    setLibraryCursor(sphere.id, index - 1);
+  };
+
+  const releaseButton = mine[0] ? (
+    <Button
+      kind={index >= total ? 'primary' : 'quiet'}
+      icon="wave"
+      label={`Release what I found (${mine.length})`}
+      onPress={() => router.push(sessionHref(mine[0].id) as Href)}
+    />
+  ) : null;
+
+  if (index >= total) {
+    return (
+      <Screen onBack={goBack}>
+        <Heading title={`You went through all ${total}`} body={mine.length > 0 ? 'Start with the strongest one.' : 'Nothing here holds you right now.'} />
+        {releaseButton}
+        <Button kind="secondary" icon="rewind" label="Go through them again" onPress={() => setLibraryCursor(sphere.id, 0)} />
+      </Screen>
     );
   }
 
-  const handleToggle = (programId: string) => {
-    setExpandedId((current) => (current === programId ? null : programId));
-    setIntensity(6);
-  };
-
-  const handleCreate = (row: Row, startSession: boolean) => {
-    const block = createBlock({
-      title: row.text,
-      emotion: 'Inner program',
-      body: 'Whole body',
-      thought: row.text,
-      intensity,
-      source: 'library',
-      libraryProgramId: row.programId,
-    });
-    setExpandedId(null);
-    if (startSession) {
-      router.push(`/metatrack/session/${block.id}?intensity=${intensity}` as Href);
-    }
-  };
-
-  const renderRow = ({ item }: { item: Row }) => {
-    const expanded = expandedId === item.programId;
-    const status = item.block?.status;
-
-    return (
-      <View style={[etherealStyles.glassPanel, styles.programCard]}>
-        <Pressable
-          onPress={() =>
-            item.block
-              ? router.push(`/blocks/${item.block.id}` as Href)
-              : handleToggle(item.programId)
-          }
-          style={styles.programRow}>
-          <Text style={styles.programText}>{item.text}</Text>
-          {status ? (
-            <View style={[styles.statusBadge, status === 'Released' ? styles.statusBadgeReleased : null]}>
-              <Text
-                style={[styles.statusBadgeText, status === 'Released' ? styles.statusBadgeTextReleased : null]}>
-                {status}
-              </Text>
-            </View>
-          ) : (
-            <Text style={styles.markHint}>{expanded ? '—' : '+'}</Text>
-          )}
-        </Pressable>
-
-        {expanded && !item.block ? (
-          <View style={styles.expandedPanel}>
-            <Text style={styles.expandedLabel}>How strongly does it resonate right now?</Text>
-            <View style={styles.stepper}>
-              <Pressable
-                onPress={() => setIntensity((value) => Math.max(1, value - 1))}
-                style={styles.stepButton}>
-                <Text style={styles.stepButtonText}>-</Text>
-              </Pressable>
-              <Text style={styles.intensityValue}>{intensity}/10</Text>
-              <Pressable
-                onPress={() => setIntensity((value) => Math.min(10, value + 1))}
-                style={styles.stepButton}>
-                <Text style={styles.stepButtonText}>+</Text>
-              </Pressable>
-            </View>
-            <View style={styles.expandedActions}>
-              <Pressable style={styles.saveAction} onPress={() => handleCreate(item, false)}>
-                <Text style={styles.saveActionText}>Save block</Text>
-              </Pressable>
-              <Pressable style={styles.releaseAction} onPress={() => handleCreate(item, true)}>
-                <Text style={styles.releaseActionText}>Start MetaTrack</Text>
-              </Pressable>
-            </View>
-          </View>
-        ) : null}
-      </View>
-    );
-  };
-
+  const { statement, untrue } = describeProgram(sphere.programs[index]);
   return (
-    <FlatList
-      style={etherealStyles.screen}
-      contentContainerStyle={styles.scrollContent}
-      data={rows}
-      keyExtractor={(item) => item.programId}
-      renderItem={renderRow}
-      initialNumToRender={16}
-      windowSize={8}
-      ListHeaderComponent={
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backLink}>
-            <Text style={styles.backLinkText}>‹ Library</Text>
-          </Pressable>
-          <Text style={styles.title}>{sphere.title}</Text>
-          <Text style={styles.subtitle}>{sphere.tagline}</Text>
-          <Text style={styles.progressLine}>
-            {sphere.programs.length} programs
-            {markedCount > 0 ? ` · ${releasedCount} released · ${markedCount - releasedCount} in work` : ''}
-          </Text>
-          <Text style={styles.helper}>
-            Tap a line if it feels charged. Marked programs become blocks you can release with
-            MetaTrack.
-          </Text>
-        </View>
-      }
-    />
+    <Screen onBack={goBack} right={<Text style={text.caption}>{index + 1} of {total}</Text>}>
+      <Text style={text.caption}>{sphere.title}</Text>
+      <Panel style={styles.card}>
+        <Text style={styles.statement}>{statement}</Text>
+        <Text style={text.body}>{untrue ? 'Does this feel untrue about you?' : 'Does this live in you?'}</Text>
+      </Panel>
+      {needsSupport(sphere.programs[index]) ? <SupportCard /> : null}
+      <Button kind="secondary" label="No" onPress={() => answer(null)} />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {ANSWERS.map((item) => (
+          <Button key={item.label} label={item.label} onPress={() => answer(item.intensity)} style={{ flex: 1, paddingHorizontal: 6 }} />
+        ))}
+      </View>
+      <View>
+        {index > 0 ? <Button kind="quiet" icon="undo" label="Previous card" onPress={undo} /> : null}
+        {releaseButton}
+      </View>
+    </Screen>
   );
 }
 
-const styles = {
-  scrollContent: {
-    paddingBottom: 88,
-    paddingHorizontal: spacing.marginMobile,
-    width: '100%' as const,
-    maxWidth: 1024,
-    alignSelf: 'center' as const,
-    gap: 10,
-  },
-  header: {
-    gap: 8,
-    paddingTop: 8,
-    paddingBottom: 6,
-  },
-  backLink: {
-    alignSelf: 'flex-start' as const,
-  },
-  backLinkText: {
-    ...typography.labelMd,
-    color: colors.secondary,
-  },
-  title: {
-    ...typography.headlineLgMobile,
-  },
-  subtitle: {
-    ...typography.bodyMd,
-    color: colors.onSurfaceVariant,
-  },
-  progressLine: {
-    ...typography.caption,
-    color: colors.secondary,
-    fontWeight: '600' as const,
-  },
-  helper: {
-    ...typography.caption,
-    color: colors.onSurfaceVariant,
-  },
-  missingWrap: {
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    gap: 16,
-    padding: 24,
-  },
-  missingText: {
-    ...typography.bodyLg,
-    color: colors.onSurfaceVariant,
-  },
-  programCard: {
-    padding: 14,
-    gap: 0,
-  },
-  programRow: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    justifyContent: 'space-between' as const,
-    gap: 10,
-  },
-  programText: {
-    ...typography.bodyMd,
-    color: colors.onSurface,
-    flex: 1,
-  },
-  markHint: {
-    ...typography.headlineMd,
-    color: colors.secondary,
-    lineHeight: 26,
-  },
-  statusBadge: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(184, 169, 201, 0.5)',
-    backgroundColor: 'rgba(184, 169, 201, 0.16)',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  statusBadgeReleased: {
-    borderColor: 'rgba(122, 154, 122, 0.5)',
-    backgroundColor: 'rgba(122, 154, 122, 0.14)',
-  },
-  statusBadgeText: {
-    ...typography.caption,
-    color: colors.primary,
-    fontWeight: '600' as const,
-  },
-  statusBadgeTextReleased: {
-    color: '#4d6b4d',
-  },
-  expandedPanel: {
-    marginTop: 12,
-    gap: 10,
-  },
-  expandedLabel: {
-    ...typography.labelMd,
-    color: colors.secondary,
-  },
-  stepper: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    gap: 16,
-  },
-  stepButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    backgroundColor: colors.surfaceContainer,
-  },
-  stepButtonText: {
-    ...typography.headlineMd,
-    lineHeight: 28,
-    color: colors.primary,
-  },
-  intensityValue: {
-    ...typography.bodyLg,
-    fontWeight: '600' as const,
-    color: colors.onSurface,
-    minWidth: 52,
-    textAlign: 'center' as const,
-  },
-  expandedActions: {
-    flexDirection: 'row' as const,
-    gap: 10,
-  },
-  saveAction: {
-    flex: 1,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(45, 48, 71, 0.18)',
-    backgroundColor: colors.surfaceContainerLowest,
-    alignItems: 'center' as const,
-    paddingVertical: 11,
-  },
-  saveActionText: {
-    ...typography.labelMd,
-    color: colors.primary,
-  },
-  releaseAction: {
-    flex: 1,
-    borderRadius: 999,
-    backgroundColor: colors.primary,
-    alignItems: 'center' as const,
-    paddingVertical: 11,
-  },
-  releaseActionText: {
-    ...typography.labelMd,
-    color: '#ffffff',
-  },
-};
+const styles = StyleSheet.create({
+  // Fixed minimum height keeps the answers under the thumb while cards change.
+  card: { minHeight: 250, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 },
+  statement: { ...text.title, fontSize: 25, lineHeight: 34, textAlign: 'center', color: colors.primary },
+});

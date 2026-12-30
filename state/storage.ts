@@ -33,17 +33,17 @@ export async function readStoredJson(key: string): Promise<unknown | null> {
   }
 }
 
-export async function writeStoredJson(key: string, value: unknown): Promise<void> {
+/** Resolves to false when the device refused to save (private mode, storage full). */
+export async function writeStoredJson(key: string, value: unknown): Promise<boolean> {
   try {
     const serialized = JSON.stringify(value);
     if (Platform.OS === 'web') {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(key, serialized);
-      }
-      return;
+      window.localStorage.setItem(key, serialized);
+    } else {
+      await AsyncStorage.setItem(key, serialized);
     }
-    await AsyncStorage.setItem(key, serialized);
+    return true;
   } catch {
-    // Ignore storage write failures to avoid app crashes.
+    return false;
   }
 }

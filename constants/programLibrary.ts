@@ -129,3 +129,25 @@ export function getProgramById(id: string): LibraryProgram | undefined {
   }
   return { id, sphereId: sphere.id, text: sphere.programs[index] };
 }
+
+const INVERTED = /\s*\((?:not|not yet|not felt as true|should be “yes”)\)\s*$/;
+const EXPECTED_NO = /\s*\(should be “no”\)\s*$/;
+const NOT_ALLOWED = /^I am allowed to (.+?) \(not\) \/.*$/;
+
+/**
+ * The source table marks healthy statements with "(no)": they are a program when they feel untrue.
+ * On a card that reads as a riddle, so the statement and the question are split apart.
+ */
+export function describeProgram(text: string): { statement: string; untrue: boolean; title: string } {
+  const notAllowed = text.match(NOT_ALLOWED);
+  if (notAllowed) {
+    const statement = `I am not allowed to ${notAllowed[1]}`;
+    return { statement, untrue: false, title: statement };
+  }
+  if (INVERTED.test(text)) {
+    const statement = text.replace(INVERTED, '');
+    return { statement, untrue: true, title: `“${statement}” does not feel true` };
+  }
+  const statement = text.replace(EXPECTED_NO, '');
+  return { statement, untrue: false, title: statement };
+}
