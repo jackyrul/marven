@@ -4,6 +4,7 @@
  * One question per screen; app/method/[methodId].tsx renders any of these.
  */
 import type { IconName } from '@/components/iconPaths';
+import { t } from '@/lib/i18n';
 import type { JournalEntryKind } from '@/state/model';
 
 export type LawId = 'attraction' | 'creation' | 'allowing';
@@ -671,6 +672,36 @@ export const methods: Method[] = [
 
 export const getMethod = (id: string | undefined): Method | undefined =>
   methods.find((method) => method.id === id);
+
+/** The same practice in the language of the interface. Ids and block emotions stay as they are. */
+export function localMethod(id: string | undefined): Method | undefined {
+  const method = getMethod(id);
+  if (!method) return undefined;
+  const say = (text: string | undefined) => (text === undefined ? undefined : t(text));
+  const steps = method.steps.map((step): MethodStep => {
+    const base = { title: t(step.title), hint: say(step.hint) };
+    switch (step.kind) {
+      case 'text':
+        return { ...step, ...base, placeholder: say(step.placeholder), examples: step.examples?.map((item) => t(item)) };
+      case 'choice':
+        return { ...step, ...base, options: step.options.map((item) => t(item)), custom: say(step.custom) };
+      case 'intensity':
+        return { ...step, ...base, low: t(step.low), high: t(step.high) };
+      case 'stay':
+        return { ...step, ...base, phrase: t(step.phrase) };
+    }
+  });
+  return { ...method, title: t(method.title), tagline: t(method.tagline), why: t(method.why), closing: t(method.closing), steps };
+}
+
+/** Turns a tapped answer back into the English option, the form in which emotions are stored. */
+export function canonicalOption(method: Method, stepId: string, answer: string | undefined): string | undefined {
+  const options = (from: Method | undefined) => {
+    const step = from?.steps.find((item) => item.id === stepId);
+    return step?.kind === 'choice' ? step.options : [];
+  };
+  return options(getMethod(method.id))[options(method).indexOf(answer ?? '')] ?? answer;
+}
 
 export type Answers = Record<string, string>;
 

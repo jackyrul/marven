@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import type { IconName } from '@/components/iconPaths';
 import { colors, radii, typography } from '@/constants/EtherealModernism';
+import { t } from '@/lib/i18n';
 
 export const night = { background: '#0f1221', panel: 'rgba(33, 37, 62, 0.72)', line: 'rgba(199, 197, 205, 0.24)', text: '#ffffff', soft: '#c3c7dc' };
 
@@ -50,7 +51,7 @@ export function Screen({
         {onBack || right ? (
           <View style={styles.topBar}>
             {onBack ? (
-              <IconButton icon="back" label="Back" onPress={onBack} color={dark ? night.soft : colors.primary} />
+              <IconButton icon="back" label={t('Go back')} onPress={onBack} color={dark ? night.soft : colors.primary} />
             ) : (
               <View />
             )}
@@ -196,7 +197,7 @@ export function IntensityPicker(props: {
             <Pressable
               key={value}
               accessibilityRole="button"
-              accessibilityLabel={`${value} out of 10`}
+              accessibilityLabel={t('{value} out of 10', { value })}
               accessibilityState={{ selected: active }}
               onPress={() => props.onChange(value)}
               style={[
@@ -257,13 +258,11 @@ export function ErrorNote({ children }: PropsWithChildren) {
 export function SupportCard() {
   return (
     <Panel style={{ borderColor: 'rgba(186,26,26,0.35)', backgroundColor: '#fff6f4', gap: 10 }}>
-      <Text style={styles.linkTitle}>You do not have to carry this alone</Text>
+      <Text style={styles.linkTitle}>{t('You do not have to carry this alone')}</Text>
       <Text style={styles.body}>
-        If you are thinking about ending your life or hurting yourself, please talk to a person now, before any
-        practice. Call your local emergency number, or find a free crisis line in your country. Tell someone close
-        where you are.
+        {t('If you are thinking about ending your life or hurting yourself, please talk to a person now, before any practice. Call your local emergency number, or find a free crisis line in your country. Tell someone close where you are.')}
       </Text>
-      <Button label="Find a crisis line" onPress={() => void Linking.openURL('https://findahelpline.com')} />
+      <Button label={t('Find a crisis line')} onPress={() => void Linking.openURL('https://findahelpline.com')} />
     </Panel>
   );
 }

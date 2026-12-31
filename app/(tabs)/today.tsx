@@ -8,9 +8,10 @@ import { Button, Eyebrow, night, Screen, text } from '@/components/ui';
 import { colors, radii } from '@/constants/EtherealModernism';
 import { laws } from '@/constants/methods';
 import { dayPath, dayPhase, type DayStep } from '@/lib/guide';
+import { t } from '@/lib/i18n';
 import { useAppState } from '@/state/AppState';
 
-const GREETING = { morning: 'Good morning', day: 'Good day', evening: 'Good evening', night: 'Good night' };
+const greeting = () => ({ morning: t('Good morning'), day: t('Good day'), evening: t('Good evening'), night: t('Good night') });
 
 /** The app stays open for days on a phone, so the clock has to move by itself. */
 function useNow(): number {
@@ -32,8 +33,8 @@ export default function TodayScreen() {
   return (
     <Screen>
       <View style={{ gap: 4, paddingTop: 8 }}>
-        <Text accessibilityRole="header" style={[text.title, { fontSize: 32, lineHeight: 40 }]}>{GREETING[dayPhase(now)]}</Text>
-        <Text style={text.body}>{store.currentIntention}</Text>
+        <Text accessibilityRole="header" style={[text.title, { fontSize: 32, lineHeight: 40 }]}>{greeting()[dayPhase(now)]}</Text>
+        <Text style={text.body}>{t(store.currentIntention)}</Text>
       </View>
 
       <InstallHint />
@@ -66,14 +67,14 @@ export default function TodayScreen() {
       {current === -1 ? (
         <Text style={[text.body, { textAlign: 'center' }]}>
           {steps.every((step) => step.done)
-            ? 'All three steps are done. Nothing more is needed from you today.'
-            : 'That is enough for now. The next step opens later today.'}
+            ? t('All three steps are done. Nothing more is needed from you today.')
+            : t('That is enough for now. The next step opens later today.')}
         </Text>
       ) : null}
 
       <Pressable accessibilityRole="button" onPress={() => go('/guide')} style={styles.ask}>
         <Icon name="message" size={20} color={colors.secondary} />
-        <Text style={[text.body, { flex: 1 }]}>Tell me what is going on…</Text>
+        <Text style={[text.body, { flex: 1 }]}>{t('Tell me what is going on…')}</Text>
       </Pressable>
     </Screen>
   );
@@ -86,7 +87,7 @@ function CurrentStep({ step, onPress }: { step: DayStep; onPress: () => void }) 
       <Text style={[text.title, { color: night.text }]}>{step.offer.title}</Text>
       <Text style={[text.body, { color: night.soft }]}>{step.offer.body}</Text>
       <Button kind="gold" icon={step.offer.icon} label={step.offer.cta} onPress={onPress} style={{ marginTop: 8 }} />
-      <Text style={[text.caption, { color: night.soft, textAlign: 'center' }]}>{laws[step.law].idea}</Text>
+      <Text style={[text.caption, { color: night.soft, textAlign: 'center' }]}>{t(laws[step.law].idea)}</Text>
     </View>
   );
 }

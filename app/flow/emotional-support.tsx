@@ -3,19 +3,11 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button, Chip, Chips, Field, Heading, IntensityPicker, Screen, SupportCard, text, useGoBack } from '@/components/ui';
+import { BODY, FAMILIES, UNNAMED } from '@/constants/feelings';
 import { sessionHref } from '@/lib/guide';
 import { needsSupport } from '@/lib/safety';
+import { t } from '@/lib/i18n';
 import { useAppState } from '@/state/AppState';
-
-/** Families and shades follow the emotion chart from the method materials. */
-const FAMILIES: Record<string, string[]> = {
-  Fear: ['Anxiety', 'Worry', 'Self-doubt', 'Vulnerability', 'Confusion', 'Panic', 'Helplessness', 'Jealousy'],
-  Anger: ['Irritation', 'Frustration', 'Impatience', 'Tension', 'Resentment', 'Indignation', 'Bitterness', 'Rage'],
-  Sadness: ['Disappointment', 'Loneliness', 'Emptiness', 'Heaviness', 'Guilt', 'Regret', 'Apathy', 'Longing'],
-  Disgust: ['Shame', 'Envy', 'Discomfort', 'Aversion', 'Contempt', 'Estrangement'],
-};
-const UNNAMED = 'I cannot name it';
-const BODY = ['Chest', 'Throat', 'Stomach', 'Head', 'Shoulders', 'Back', 'Whole body'];
 
 /** Three light screens: someone who feels bad should never meet a form. */
 export default function EmotionalSupportScreen() {
@@ -46,15 +38,15 @@ export default function EmotionalSupportScreen() {
   return (
     <Screen
       onBack={step === 0 ? goBack : () => setStep(step - 1)}
-      right={<Text style={text.caption}>{step + 1} of 3</Text>}>
+      right={<Text style={text.caption}>{t('{step} of {total}', { step: step + 1, total: 3 })}</Text>}>
       {step === 0 ? (
         <>
-          <Heading title="What is heavy right now?" body="The closest word is enough." />
+          <Heading title={t('What is heavy right now?')} body={t('The closest word is enough.')} />
           <Chips>
             {[...Object.keys(FAMILIES), UNNAMED].map((item) => (
               <Chip
                 key={item}
-                label={item}
+                label={t(item)}
                 active={item === family}
                 onPress={() => {
                   setFamily(item);
@@ -66,12 +58,12 @@ export default function EmotionalSupportScreen() {
           </Chips>
           {family && FAMILIES[family] ? (
             <>
-              <Text style={text.strong}>More precisely?</Text>
+              <Text style={text.strong}>{t('More precisely?')}</Text>
               <Chips>
                 {FAMILIES[family].map((item) => (
                   <Chip
                     key={item}
-                    label={item}
+                    label={t(item)}
                     active={item === shade}
                     onPress={() => {
                       setShade(item);
@@ -80,7 +72,7 @@ export default function EmotionalSupportScreen() {
                   />
                 ))}
               </Chips>
-              <Button kind="secondary" label={`Just ${family.toLowerCase()}`} onPress={() => setStep(1)} />
+              <Button kind="secondary" label={t('Just {feeling}', { feeling: t(family).toLowerCase() })} onPress={() => setStep(1)} />
             </>
           ) : null}
         </>
@@ -88,25 +80,25 @@ export default function EmotionalSupportScreen() {
 
       {step === 1 ? (
         <>
-          <Heading title="Where is it, and how strong?" />
+          <Heading title={t('Where is it, and how strong?')} />
           <Chips>
             {BODY.map((item) => (
-              <Chip key={item} label={item} active={item === body} onPress={() => setBody(item === body ? '' : item)} />
+              <Chip key={item} label={t(item)} active={item === body} onPress={() => setBody(item === body ? '' : item)} />
             ))}
           </Chips>
-          <IntensityPicker value={intensity} onChange={setIntensity} low="A whisper" high="Overwhelming" />
-          <Button label="Continue" onPress={() => setStep(2)} />
+          <IntensityPicker value={intensity} onChange={setIntensity} low={t('A whisper')} high={t('Overwhelming')} />
+          <Button label={t('Continue')} onPress={() => setStep(2)} />
         </>
       ) : null}
 
       {step === 2 ? (
         <>
-          <Heading title="What thought is in your head?" body="Skip it if there are no words." />
-          <Field minHeight={90} value={thought} onChangeText={setThought} placeholder="They will leave me…" />
+          <Heading title={t('What thought is in your head?')} body={t('Skip it if there are no words.')} />
+          <Field minHeight={90} value={thought} onChangeText={setThought} placeholder={t('They will leave me…')} />
           {needsSupport(thought) ? <SupportCard /> : null}
           <View style={{ gap: 6 }}>
-            <Button icon="wave" label="Release it now" onPress={() => save(true)} />
-            {onboarding.completed ? <Button kind="quiet" label="Save it for the evening" onPress={() => save(false)} /> : null}
+            <Button icon="wave" label={t('Release it now')} onPress={() => save(true)} />
+            {onboarding.completed ? <Button kind="quiet" label={t('Save it for the evening')} onPress={() => save(false)} /> : null}
           </View>
         </>
       ) : null}

@@ -2,8 +2,11 @@ import { useRouter } from 'expo-router';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { InstallHint } from '@/components/InstallHint';
+import { LanguagePicker } from '@/components/LanguagePicker';
+import { RestoreCopy } from '@/components/RestoreCopy';
 import { Button, Screen, text } from '@/components/ui';
 import { colors } from '@/constants/EtherealModernism';
+import { t } from '@/lib/i18n';
 
 const logo = require('@/assets/images/conscious-life-logo.png');
 
@@ -13,13 +16,17 @@ export default function WelcomeScreen() {
     <Screen>
       <View style={styles.center}>
         <Image source={logo} style={{ width: 112, height: 112 }} resizeMode="contain" />
-        <Text accessibilityRole="header" style={styles.title}>Notice. Release. Create.</Text>
+        <Text accessibilityRole="header" style={styles.title}>{t('Notice. Release. Create.')}</Text>
         <Text style={[text.body, { textAlign: 'center', maxWidth: 320 }]}>
-          A few minutes a day to move from reacting to choosing.
+          {t('A few minutes a day to move from reacting to choosing.')}
         </Text>
       </View>
+      <View style={{ alignItems: 'center' }}>
+        <LanguagePicker />
+      </View>
       <InstallHint />
-      <Button label="Begin" onPress={() => router.push('/onboarding/path-selection')} />
+      <Button label={t('Begin')} onPress={() => router.push('/onboarding/path-selection')} />
+      <RestoreCopy label={t('I have a copy of my notes')} confirm={false} />
     </Screen>
   );
 }

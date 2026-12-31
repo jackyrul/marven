@@ -1,2 +1,6 @@
+# Both ship a ready binary; their install scripts are only a shortcut to it.
+allowBuilds:
+  esbuild: false
+  workerd: false
 patchedDependencies:
   expo-router: patches/expo-router.patch

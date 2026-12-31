@@ -1,3 +1,5 @@
+import { getLanguage, t } from '@/lib/i18n';
+
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function startOfDay(now: number): number {
@@ -8,11 +10,11 @@ export function startOfDay(now: number): number {
 
 export function formatWhen(timestamp: number, now = Date.now()): string {
   const diff = now - timestamp;
-  if (diff < 60_000) return 'Just now';
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} min ago`;
-  if (timestamp >= startOfDay(now)) return `${Math.floor(diff / 3_600_000)}h ago`;
-  if (timestamp >= startOfDay(now) - DAY_MS) return 'Yesterday';
-  return new Date(timestamp).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  if (diff < 60_000) return t('Just now');
+  if (diff < 3_600_000) return t('{count} min ago', { count: Math.floor(diff / 60_000) });
+  if (timestamp >= startOfDay(now)) return t('{count}h ago', { count: Math.floor(diff / 3_600_000) });
+  if (timestamp >= startOfDay(now) - DAY_MS) return t('Yesterday');
+  return new Date(timestamp).toLocaleDateString(getLanguage() === 'ru' ? 'ru' : undefined, { day: 'numeric', month: 'short' });
 }
 
 export function formatClock(seconds: number): string {

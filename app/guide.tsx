@@ -12,18 +12,19 @@ import type { GuideReply, NextStep } from '@/lib/ai/schemas';
 import { useAi } from '@/lib/ai/useAi';
 import { methodHref, sessionHref } from '@/lib/guide';
 import { needsSupport } from '@/lib/safety';
+import { t } from '@/lib/i18n';
 import { clampIntensity, useAppState } from '@/state/AppState';
 
 type Turn = { said: string; reply: GuideReply };
 
-const STARTERS = ['Something keeps bothering me', 'I want something but feel stuck', 'I do not know what I feel'];
+const starters = () => [t('Something keeps bothering me'), t('I want something but feel stuck'), t('I do not know what I feel')];
 
 function nextTarget(method: NextStep['method']): { label: string; href: string } {
-  if (method === 'metatrack') return { label: 'Open MetaTrack', href: '/metatrack' };
-  if (method === 'evening-release') return { label: 'Evening Release', href: '/practice/evening-release' };
-  if (method === 'secondary-gains') return { label: 'Secondary Gains', href: '/practice/secondary-gains' };
-  if (method === 'library') return { label: 'Program Library', href: '/library' };
-  return { label: getMethod(method)?.title ?? 'Open the practice', href: methodHref(method) };
+  if (method === 'metatrack') return { label: t('Open MetaTrack'), href: '/metatrack' };
+  if (method === 'evening-release') return { label: t('Evening Release'), href: '/practice/evening-release' };
+  if (method === 'secondary-gains') return { label: t('Secondary Gains'), href: '/practice/secondary-gains' };
+  if (method === 'library') return { label: t('Program Library'), href: '/library' };
+  return { label: t(getMethod(method)?.title ?? 'Open the practice'), href: methodHref(method) };
 }
 
 export default function GuideScreen() {
@@ -51,15 +52,15 @@ export default function GuideScreen() {
     return (
       <Screen onBack={goBack}>
         <Heading
-          title="Say it, and I will sort it out"
-          body="Speak or write the way it comes. The guide separates the thoughts, turns them into blocks and picks the next step, so you do not fill in anything by hand."
+          title={t('Say it, and I will sort it out')}
+          body={t('Speak or write the way it comes. The guide separates the thoughts, turns them into blocks and picks the next step, so you do not fill in anything by hand.')}
         />
         <Panel>
-          <Text style={text.strong}>It needs your Claude API key</Text>
-          <Text style={text.body}>Paste it once in Settings. It stays on this phone.</Text>
-          <Button label="Add the key" onPress={() => router.push('/settings')} />
+          <Text style={text.strong}>{t('It needs your Claude API key')}</Text>
+          <Text style={text.body}>{t('Paste it once in Settings. It stays on this phone.')}</Text>
+          <Button label={t('Add the key')} onPress={() => router.push('/settings')} />
         </Panel>
-        <Button kind="secondary" icon="heart" label="Name a feeling without the guide" onPress={() => router.replace('/flow/emotional-support')} />
+        <Button kind="secondary" icon="heart" label={t('Name a feeling without the guide')} onPress={() => router.replace('/flow/emotional-support')} />
       </Screen>
     );
   }
@@ -68,7 +69,7 @@ export default function GuideScreen() {
   return (
     <Screen onBack={goBack}>
       {turns.length === 0 ? (
-        <Heading title="What is going on?" body="Any language. The mic on your keyboard works too." />
+        <Heading title={t('What is going on?')} body={t('Any language. The mic on your keyboard works too.')} />
       ) : null}
       {turns.map((turn, index) => (
         <View key={index} style={{ gap: 14 }}>
@@ -78,10 +79,10 @@ export default function GuideScreen() {
       ))}
       {support ? <SupportCard /> : null}
       <View style={{ gap: 10 }}>
-        <Field value={draft} onChangeText={setDraft} minHeight={turns.length === 0 ? 150 : 76} placeholder={turns.length === 0 ? 'Right now I…' : 'Add something…'} />
+        <Field value={draft} onChangeText={setDraft} minHeight={turns.length === 0 ? 150 : 76} placeholder={turns.length === 0 ? t('Right now I…') : t('Add something…')} />
         {turns.length === 0 && !draft ? (
           <Chips>
-            {STARTERS.map((item) => (
+            {starters().map((item) => (
               <Chip key={item} label={item} onPress={() => setDraft(`${item}. `)} />
             ))}
           </Chips>
@@ -90,7 +91,7 @@ export default function GuideScreen() {
         <Button
           kind={turns.length === 0 ? 'primary' : 'secondary'}
           busy={busy}
-          label={busy ? 'Listening to you…' : turns.length === 0 ? 'Sort it out' : 'Send'}
+          label={busy ? t('Listening to you…') : turns.length === 0 ? t('Sort it out') : t('Send')}
           disabled={!draft.trim()}
           onPress={() => void send()}
         />
@@ -126,7 +127,7 @@ function Reply({ reply, last }: { reply: GuideReply; last: boolean }) {
 
       {blocks.length > 0 && !reply.support ? (
         <Panel>
-          <Eyebrow>{saved ? 'Saved to your blocks' : 'What I heard'}</Eyebrow>
+          <Eyebrow>{saved ? t('Saved to your blocks') : t('What I heard')}</Eyebrow>
           {blocks.map((block, index) => (
             <View key={index} style={{ gap: 10, opacity: block.keep ? 1 : 0.4 }}>
               <Text style={text.strong}>{block.title}</Text>
@@ -134,9 +135,9 @@ function Reply({ reply, last }: { reply: GuideReply; last: boolean }) {
                 <Text style={text.caption}>{[block.emotion, block.body, `${block.intensity}/10`].filter(Boolean).join(' · ')}</Text>
                 {saved ? null : (
                   <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <Chip label="Strength" active={editing === index} onPress={() => setEditing(editing === index ? null : index)} />
+                    <Chip label={t('Strength')} active={editing === index} onPress={() => setEditing(editing === index ? null : index)} />
                     <Chip
-                      label={block.keep ? 'Not mine' : 'Mine'}
+                      label={block.keep ? t('Not mine') : t('Mine')}
                       onPress={() => setBlocks((prev) => prev.map((item, i) => (i === index ? { ...item, keep: !item.keep } : item)))}
                     />
                   </View>
@@ -145,8 +146,8 @@ function Reply({ reply, last }: { reply: GuideReply; last: boolean }) {
               {editing === index && !saved ? (
                 <IntensityPicker
                   value={block.intensity}
-                  low="A whisper"
-                  high="Overwhelming"
+                  low={t('A whisper')}
+                  high={t('Overwhelming')}
                   onChange={(intensity) => setBlocks((prev) => prev.map((item, i) => (i === index ? { ...item, intensity } : item)))}
                 />
               ) : null}
@@ -154,8 +155,8 @@ function Reply({ reply, last }: { reply: GuideReply; last: boolean }) {
           ))}
           {saved ? null : (
             <>
-              <Button icon="wave" label="Release the strongest" disabled={kept.length === 0} onPress={() => save(true)} />
-              <Button kind="quiet" label="Save for later" disabled={kept.length === 0} onPress={() => save(false)} />
+              <Button icon="wave" label={t('Release the strongest')} disabled={kept.length === 0} onPress={() => save(true)} />
+              <Button kind="quiet" label={t('Save for later')} disabled={kept.length === 0} onPress={() => save(false)} />
             </>
           )}
         </Panel>
@@ -163,18 +164,18 @@ function Reply({ reply, last }: { reply: GuideReply; last: boolean }) {
 
       {reply.pivot && !reply.support ? (
         <Panel>
-          <Eyebrow>Pivot</Eyebrow>
+          <Eyebrow>{t('Pivot')}</Eyebrow>
           <Text style={text.caption}>{reply.pivot.dont}</Text>
           <Text style={text.section}>{reply.pivot.want}</Text>
           <Text style={text.body}>{reply.pivot.thought}</Text>
           <Button
             kind="quiet"
             icon={pivotSaved ? 'check' : undefined}
-            label={pivotSaved ? 'In your journal' : 'Keep it'}
+            label={pivotSaved ? t('In your journal') : t('Keep it')}
             disabled={pivotSaved}
             onPress={() => {
               const { dont, want, thought } = reply.pivot!;
-              store.addJournalEntry({ kind: 'insight', methodId: 'pivot', content: `I do not want\n${dont}\n\nI want\n${want}\n\nA better thought\n${thought}` });
+              store.addJournalEntry({ kind: 'insight', methodId: 'pivot', content: `${t('I do not want')}\n${dont}\n\n${t('I want')}\n${want}\n\n${t('A better thought')}\n${thought}` });
               setPivotSaved(true);
             }}
           />

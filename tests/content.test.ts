@@ -56,19 +56,20 @@ describe('program library', () => {
 
   it('never shows technical marks on a card', () => {
     for (const sphere of programSpheres) {
-      for (const text of sphere.programs) {
-        const { statement, title } = describeProgram(text);
+      sphere.programs.forEach((text, index) => {
+        const { statement, title } = describeProgram(sphere, index);
         expect(statement + title, text).not.toMatch(/\((not|not yet|not felt as true|should be)/);
-      }
+      });
     }
   });
 
   it('explains healthy statements as untrue ones', () => {
-    expect(describeProgram('I love myself (not)')).toEqual({
+    const success = programSpheres.find((sphere) => sphere.id === 'success')!;
+    expect(describeProgram(success, 0)).toEqual({
       statement: 'I love myself',
       untrue: true,
       title: '“I love myself” does not feel true',
     });
-    expect(describeProgram('Life is hard').untrue).toBe(false);
+    expect(describeProgram(success, 1)).toMatchObject({ statement: 'I hate myself', untrue: false });
   });
 });

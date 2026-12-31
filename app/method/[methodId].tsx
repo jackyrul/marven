@@ -5,23 +5,24 @@ import { Text, View } from 'react-native';
 import { StayTimer } from '@/components/Breathing';
 import { Button, Chip, Chips, ErrorNote, Eyebrow, Field, Heading, IntensityPicker, Note, Panel, Screen, SupportCard, text, useGoBack } from '@/components/ui';
 import { colors } from '@/constants/EtherealModernism';
-import { getMethod, laws, summarizeAnswers, type Answers, type Method, type MethodStep } from '@/constants/methods';
+import { canonicalOption, laws, localMethod, summarizeAnswers, type Answers, type Method, type MethodStep } from '@/constants/methods';
 import { guideContext } from '@/lib/ai/context';
 import { useAiAccount } from '@/lib/ai/key';
 import { useAi } from '@/lib/ai/useAi';
 import { sessionHref } from '@/lib/guide';
 import { needsSupport } from '@/lib/safety';
 import { useLeaveToToday } from '@/lib/useLeaveToToday';
+import { t } from '@/lib/i18n';
 import { activeDesires, clampIntensity, MAX_ACTIVE_DESIRES, useAppState } from '@/state/AppState';
 
 export default function MethodScreen() {
   const { methodId } = useLocalSearchParams<{ methodId: string }>();
-  const method = getMethod(methodId);
+  const method = localMethod(methodId);
   const goBack = useGoBack('/practice');
   if (!method) {
     return (
       <Screen onBack={goBack}>
-        <Heading title="This practice does not exist" body="It may have been renamed." />
+        <Heading title={t('This practice does not exist')} body={t('It may have been renamed.')} />
       </Screen>
     );
   }
@@ -38,7 +39,7 @@ function MethodFlow({ method }: { method: Method }) {
   const [answers, setAnswers] = useState<Answers>({});
   const [blockIds, setBlockIds] = useState<string[]>([]);
   const step = method.steps[index];
-  const lawTitle = method.law ? laws[method.law].title : 'Release and body';
+  const lawTitle = t(method.law ? laws[method.law].title : 'Release and body');
 
   const finish = () => {
     const created: string[] = [];
@@ -52,7 +53,7 @@ function MethodFlow({ method }: { method: Method }) {
       created.push(
         store.createBlock({
           title: answers[title],
-          emotion: answers[emotion] ?? 'Memory',
+          emotion: canonicalOption(method, emotion, answers[emotion]) ?? 'Memory',
           body: '',
           thought: answers[thought] ?? '',
           intensity: clampIntensity(Number(answers[intensity]) || 5, 1),
@@ -87,18 +88,18 @@ function MethodFlow({ method }: { method: Method }) {
     const full = Boolean(method.desire) && activeDesires(store.desires).length >= MAX_ACTIVE_DESIRES;
     return (
       <Screen onBack={goBack}>
-        <Heading eyebrow={`${lawTitle} · ${method.minutes} min`} title={method.title} body={method.tagline} />
+        <Heading eyebrow={`${lawTitle} · ${t('{count} min', { count: method.minutes })}`} title={method.title} body={method.tagline} />
         <Note>
           <Text style={text.body}>{method.why}</Text>
         </Note>
         {full ? (
           <Panel>
-            <Text style={text.strong}>You already hold {MAX_ACTIVE_DESIRES} desires</Text>
-            <Text style={text.body}>Attention spreads thin beyond three. Complete or remove one first, or continue anyway.</Text>
-            <Button kind="secondary" label="See my desires" onPress={() => router.push('/me')} />
+            <Text style={text.strong}>{t('You already hold {count} desires', { count: MAX_ACTIVE_DESIRES })}</Text>
+            <Text style={text.body}>{t('Attention spreads thin beyond three. Complete or remove one first, or continue anyway.')}</Text>
+            <Button kind="secondary" label={t('See my desires')} onPress={() => router.push('/me')} />
           </Panel>
         ) : null}
-        <Button label="Begin" onPress={() => setIndex(0)} />
+        <Button label={t('Begin')} onPress={() => setIndex(0)} />
       </Screen>
     );
   }
@@ -117,21 +118,21 @@ function MethodFlow({ method }: { method: Method }) {
         {blockIds.length > 0 ? (
           <Panel>
             <Text style={text.strong}>
-              {method.block ? 'The event is saved as a block' : 'You also found something that holds you back'}
+              {method.block ? t('The event is saved as a block') : t('You also found something that holds you back')}
             </Text>
             <Text style={text.body}>
               {method.desire
-                ? 'Release it first: a desire on top of an active fear feeds the fear.'
-                : 'You can release it now or leave it for the evening.'}
+                ? t('Release it first: a desire on top of an active fear feeds the fear.')
+                : t('You can release it now or leave it for the evening.')}
             </Text>
-            <Button label="Release it with MetaTrack" icon="wave" onPress={() => router.push(sessionHref(blockIds[0]) as Href)} />
+            <Button label={t('Release it with MetaTrack')} icon="wave" onPress={() => router.push(sessionHref(blockIds[0]) as Href)} />
           </Panel>
         ) : null}
         {method.id === 'backtrack' ? (
           <Button
             kind="secondary"
             icon="plus"
-            label="Add another event"
+            label={t('Add another event')}
             onPress={() => {
               setAnswers({});
               setBlockIds([]);
@@ -141,7 +142,7 @@ function MethodFlow({ method }: { method: Method }) {
         ) : null}
         <Button
           kind={blockIds.length > 0 ? 'secondary' : 'primary'}
-          label={isOnboarding ? 'Enter Marven' : 'Done'}
+          label={isOnboarding ? t('Enter Marven') : t('Done')}
           onPress={() => leave(method.id === 'desire-clarity' ? 'discover' : 'clear')}
         />
       </Screen>
@@ -152,7 +153,7 @@ function MethodFlow({ method }: { method: Method }) {
   const ready = step.optional || step.kind === 'stay' || step.kind === 'intensity' || value.trim().length > 0;
 
   return (
-    <Screen onBack={back} right={<Text style={text.caption}>{`${index + 1} of ${method.steps.length}`}</Text>}>
+    <Screen onBack={back} right={<Text style={text.caption}>{t('{step} of {total}', { step: index + 1, total: method.steps.length })}</Text>}>
       <View style={{ height: 3, borderRadius: 2, backgroundColor: colors.surfaceContainerHigh }}>
         <View style={{ height: 3, borderRadius: 2, backgroundColor: colors.gold, width: `${((index + 1) / method.steps.length) * 100}%` }} />
       </View>
@@ -173,7 +174,7 @@ function MethodFlow({ method }: { method: Method }) {
       {needsSupport(value) ? <SupportCard /> : null}
       {step.kind === 'stay' ? null : (
         <Button
-          label={index === method.steps.length - 1 ? 'Finish' : step.optional && !value.trim() ? 'Skip' : 'Continue'}
+          label={index === method.steps.length - 1 ? t('Finish') : step.optional && !value.trim() ? t('Skip') : t('Continue')}
           kind={step.optional && !value.trim() ? 'secondary' : 'primary'}
           disabled={!ready}
           onPress={() => {
@@ -261,7 +262,7 @@ function TextStep(props: {
         </Chips>
       ) : null}
       {hasKey ? (
-        <Button kind="quiet" icon="star" busy={busy} label={ideas.length > 0 ? 'Other ideas' : 'Help me answer'} onPress={() => void help()} />
+        <Button kind="quiet" icon="star" busy={busy} label={ideas.length > 0 ? t('Other ideas') : t('Help me answer')} onPress={() => void help()} />
       ) : null}
       {error ? <ErrorNote>{error}</ErrorNote> : null}
     </View>

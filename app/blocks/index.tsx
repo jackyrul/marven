@@ -5,14 +5,15 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, Chip, Chips, Heading, Screen, text, useGoBack } from '@/components/ui';
 import { colors, radii } from '@/constants/EtherealModernism';
 import { sessionHref } from '@/lib/guide';
+import { t } from '@/lib/i18n';
 import { useAppState, type BlockStatus } from '@/state/AppState';
 
 const STATUSES: BlockStatus[] = ['Active', 'Softened', 'Released'];
-const EMPTY: Record<BlockStatus, string> = {
-  Active: 'Nothing is pressing right now. When a feeling shows up, add it here, or look through the library.',
-  Softened: 'Blocks that became lighter but are not gone yet will wait here.',
-  Released: 'What you let go of will be kept here, so you can see how far you have come.',
-};
+const empty = (): Record<BlockStatus, string> => ({
+  Active: t('Nothing is pressing right now. When a feeling shows up, add it here, or look through the library.'),
+  Softened: t('Blocks that became lighter but are not gone yet will wait here.'),
+  Released: t('What you let go of will be kept here, so you can see how far you have come.'),
+});
 
 export default function BlocksScreen() {
   const router = useRouter();
@@ -27,22 +28,22 @@ export default function BlocksScreen() {
 
   return (
     <Screen onBack={goBack}>
-      <Heading title="Blocks" body="Strongest first. The small ones often fall apart by themselves." />
+      <Heading title={t('Blocks')} body={t('Strongest first. The small ones often fall apart by themselves.')} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button icon="plus" label="Add" onPress={() => router.push('/flow/emotional-support')} style={{ flex: 1 }} />
-        <Button kind="secondary" icon="book" label="Library" onPress={() => router.push('/library')} style={{ flex: 1 }} />
+        <Button icon="plus" label={t('Add')} onPress={() => router.push('/flow/emotional-support')} style={{ flex: 1 }} />
+        <Button kind="secondary" icon="book" label={t('Library')} onPress={() => router.push('/library')} style={{ flex: 1 }} />
       </View>
       <Chips>
         {STATUSES.map((item) => (
           <Chip
             key={item}
-            label={`${item} ${blocks.filter((block) => block.status === item).length}`}
+            label={`${t(item)} ${blocks.filter((block) => block.status === item).length}`}
             active={item === status}
             onPress={() => setStatus(item)}
           />
         ))}
       </Chips>
-      {visible.length === 0 ? <Text style={text.body}>{EMPTY[status]}</Text> : null}
+      {visible.length === 0 ? <Text style={text.body}>{empty()[status]}</Text> : null}
       <View style={{ gap: 10 }}>
         {visible.map((block) => (
           <View key={block.id} style={styles.card}>
@@ -53,8 +54,8 @@ export default function BlocksScreen() {
               </View>
               <Text style={text.caption}>
                 {[
-                  block.emotion,
-                  block.body,
+                  t(block.emotion),
+                  t(block.body),
                   block.intensityInitial === block.intensityCurrent
                     ? `${block.intensityCurrent}/10`
                     : `${block.intensityInitial} → ${block.intensityCurrent}`,
@@ -64,7 +65,7 @@ export default function BlocksScreen() {
               </Text>
             </Pressable>
             {block.status === 'Released' ? null : (
-              <Button kind="secondary" icon="wave" label="Release" onPress={() => router.push(sessionHref(block.id) as Href)} />
+              <Button kind="secondary" icon="wave" label={t('Release')} onPress={() => router.push(sessionHref(block.id) as Href)} />
             )}
           </View>
         ))}

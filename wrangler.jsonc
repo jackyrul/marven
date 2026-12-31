@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "marven",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // A preview address would open the real database.
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "marven", "database_id": "34992551-7514-4ef9-a998-42321e053cad", "migrations_dir": "migrations" }
+  ],
+  // The recordings. Private: only worker/index.ts can read them, after checking the session.
+  "kv_namespaces": [{ "binding": "AUDIO", "id": "7f39c71ff6c748efa9d36a3be68954da" }]
+}

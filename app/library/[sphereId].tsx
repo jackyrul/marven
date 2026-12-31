@@ -7,6 +7,7 @@ import { colors } from '@/constants/EtherealModernism';
 import { describeProgram, getSphereById, makeProgramId, type ProgramSphere } from '@/constants/programLibrary';
 import { sessionHref } from '@/lib/guide';
 import { needsSupport } from '@/lib/safety';
+import { t } from '@/lib/i18n';
 import { releaseQueue, useAppState } from '@/state/AppState';
 
 /** The protocol ranks blocks 3, 2, 1. One tap both marks a program and ranks it. */
@@ -23,7 +24,7 @@ export default function SphereScreen() {
   if (!sphere) {
     return (
       <Screen onBack={goBack}>
-        <Heading title="This section does not exist" />
+        <Heading title={t('This section does not exist')} />
       </Screen>
     );
   }
@@ -45,7 +46,7 @@ function Review({ sphere }: { sphere: ProgramSphere }) {
     const known = blocks.some((block) => block.libraryProgramId === programId);
     if (intensity !== null && !known) {
       const block = createBlock({
-        title: describeProgram(sphere.programs[index]).title,
+        title: describeProgram(sphere, index).title,
         emotion: sphere.title,
         body: '',
         thought: '',
@@ -70,7 +71,7 @@ function Review({ sphere }: { sphere: ProgramSphere }) {
     <Button
       kind={index >= total ? 'primary' : 'quiet'}
       icon="wave"
-      label={`Release what I found (${mine.length})`}
+      label={t('Release what I found ({count})', { count: mine.length })}
       onPress={() => router.push(sessionHref(mine[0].id) as Href)}
     />
   ) : null;
@@ -78,30 +79,30 @@ function Review({ sphere }: { sphere: ProgramSphere }) {
   if (index >= total) {
     return (
       <Screen onBack={goBack}>
-        <Heading title={`You went through all ${total}`} body={mine.length > 0 ? 'Start with the strongest one.' : 'Nothing here holds you right now.'} />
+        <Heading title={t('You went through all {total}', { total })} body={mine.length > 0 ? t('Start with the strongest one.') : t('Nothing here holds you right now.')} />
         {releaseButton}
-        <Button kind="secondary" icon="rewind" label="Go through them again" onPress={() => setLibraryCursor(sphere.id, 0)} />
+        <Button kind="secondary" icon="rewind" label={t('Go through them again')} onPress={() => setLibraryCursor(sphere.id, 0)} />
       </Screen>
     );
   }
 
-  const { statement, untrue } = describeProgram(sphere.programs[index]);
+  const { statement, untrue } = describeProgram(sphere, index);
   return (
-    <Screen onBack={goBack} right={<Text style={text.caption}>{index + 1} of {total}</Text>}>
-      <Text style={text.caption}>{sphere.title}</Text>
+    <Screen onBack={goBack} right={<Text style={text.caption}>{t('{step} of {total}', { step: index + 1, total })}</Text>}>
+      <Text style={text.caption}>{t(sphere.title)}</Text>
       <Panel style={styles.card}>
         <Text style={styles.statement}>{statement}</Text>
-        <Text style={text.body}>{untrue ? 'Does this feel untrue about you?' : 'Does this live in you?'}</Text>
+        <Text style={text.body}>{untrue ? t('Does this feel untrue about you?') : t('Does this live in you?')}</Text>
       </Panel>
       {needsSupport(sphere.programs[index]) ? <SupportCard /> : null}
-      <Button kind="secondary" label="No" onPress={() => answer(null)} />
+      <Button kind="secondary" label={t('No')} onPress={() => answer(null)} />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {ANSWERS.map((item) => (
-          <Button key={item.label} label={item.label} onPress={() => answer(item.intensity)} style={{ flex: 1, paddingHorizontal: 6 }} />
+          <Button key={item.label} label={t(item.label)} onPress={() => answer(item.intensity)} style={{ flex: 1, paddingHorizontal: 6 }} />
         ))}
       </View>
       <View>
-        {index > 0 ? <Button kind="quiet" icon="undo" label="Previous card" onPress={undo} /> : null}
+        {index > 0 ? <Button kind="quiet" icon="undo" label={t('Previous card')} onPress={undo} /> : null}
         {releaseButton}
       </View>
     </Screen>

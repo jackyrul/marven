@@ -7,6 +7,7 @@
 import type { IconName } from '@/components/iconPaths';
 import { getMethod, type LawId, type MethodId } from '@/constants/methods';
 import { DAY_MS, startOfDay } from '@/lib/dates';
+import { t, tn } from '@/lib/i18n';
 import { releaseQueue, type Block, type PersistedState } from '@/state/model';
 
 export type DayPhase = 'morning' | 'day' | 'evening' | 'night';
@@ -40,7 +41,6 @@ export type DayPath = { steps: [DayStep, DayStep, DayStep]; current: number };
 type GuideState = Pick<PersistedState, 'blocks' | 'sessions' | 'journalEntries' | 'desires'>;
 
 const shorten = (text: string, max = 70) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 function repeatedEmotion(blocks: Block[], now: number): string | null {
   const counts = new Map<string, number>();
@@ -60,18 +60,18 @@ function morningOffer(state: GuideState): Offer {
     return {
       id: 'desire',
       icon: 'star',
-      title: 'What do you want to create?',
-      body: 'Name one desire and how it feels. It will give the day a direction.',
-      cta: 'Create a desire',
+      title: t('What do you want to create?'),
+      body: t('Name one desire and how it feels. It will give the day a direction.'),
+      cta: t('Create a desire'),
       href: methodHref('conscious-creation'),
     };
   }
   return {
     id: 'segment',
     icon: 'sunrise',
-    title: 'What do you want from today?',
-    body: 'Two minutes, before the day chooses for you.',
-    cta: 'Set the day',
+    title: t('What do you want from today?'),
+    body: t('Two minutes, before the day chooses for you.'),
+    cta: t('Set the day'),
     href: methodHref('segment'),
   };
 }
@@ -86,9 +86,9 @@ function dayOffer(state: GuideState, now: number): Offer {
     return {
       id: 'repeat',
       icon: 'repeat',
-      title: `“${shorten(repeated, 40)}” keeps coming back`,
-      body: 'When something repeats, part of you may be gaining from it.',
-      cta: 'Look for the hidden gain',
+      title: t('“{feeling}” keeps coming back', { feeling: shorten(t(repeated), 40) }),
+      body: t('When something repeats, part of you may be gaining from it.'),
+      cta: t('Look for the hidden gain'),
       href: '/practice/secondary-gains',
     };
   }
@@ -97,17 +97,17 @@ function dayOffer(state: GuideState, now: number): Offer {
       id: 'strongest',
       icon: 'wave',
       title: shorten(strongest.title),
-      body: `It holds ${strongest.intensityCurrent}/10. Let it be there, and let it go.`,
-      cta: 'Release it',
+      body: t('It holds {strength}/10. Let it be there, and let it go.', { strength: strongest.intensityCurrent }),
+      cta: t('Release it'),
       href: sessionHref(strongest.id),
     };
   }
   return {
     id: 'capture',
     icon: 'heart',
-    title: 'Did anything charge you today?',
-    body: 'Name it while it is warm. It takes a minute.',
-    cta: 'Name it',
+    title: t('Did anything charge you today?'),
+    body: t('Name it while it is warm. It takes a minute.'),
+    cta: t('Name it'),
     href: '/flow/emotional-support',
   };
 }
@@ -118,18 +118,18 @@ function eveningOffer(state: GuideState, now: number): Offer {
     return {
       id: 'evening-release',
       icon: 'moon',
-      title: `${plural(waiting.length, 'thing from today is', 'things from today are')} still charged`,
-      body: 'Go through them one by one and sleep lighter.',
-      cta: 'Start the evening release',
+      title: tn(waiting.length, '{count} thing from today is still charged', '{count} things from today are still charged'),
+      body: t('Go through them one by one and sleep lighter.'),
+      cta: t('Start the evening release'),
       href: '/practice/evening-release',
     };
   }
   return {
     id: 'evening-review',
     icon: 'moon',
-    title: 'What felt good today?',
-    body: 'Five short questions. You finish on what you want to grow.',
-    cta: 'Close the day',
+    title: t('What felt good today?'),
+    body: t('Five short questions. You finish on what you want to grow.'),
+    cta: t('Close the day'),
     href: methodHref('evening'),
   };
 }
@@ -147,27 +147,27 @@ export function dayPath(state: GuideState, now: number): DayPath {
   const steps: DayPath['steps'] = [
     {
       id: 'morning',
-      label: 'Morning · Create',
+      label: t('Morning · Create'),
       law: 'creation',
       done: created.length > 0,
-      doneNote: 'You chose your direction',
+      doneNote: t('You chose your direction'),
       offer: morningOffer(state),
     },
     {
       id: 'day',
-      label: 'Day · Allow',
+      label: t('Day · Allow'),
       law: 'allowing',
       done: sessions > 0 || allowed.length > 0,
       doneNote:
-        sessions > 0 ? `${plural(sessions, 'release session', 'release sessions')} today` : 'You loosened your grip',
+        sessions > 0 ? tn(sessions, '{count} release session today', '{count} release sessions today') : t('You loosened your grip'),
       offer: dayOffer(state, now),
     },
     {
       id: 'evening',
-      label: 'Evening · Attract',
+      label: t('Evening · Attract'),
       law: 'attraction',
       done: closed,
-      doneNote: 'The day is complete',
+      doneNote: t('The day is complete'),
       offer: eveningOffer(state, now),
     },
   ];

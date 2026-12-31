@@ -7,6 +7,7 @@ import { night, text } from '@/components/ui';
 import { colors } from '@/constants/EtherealModernism';
 import { formatClock } from '@/lib/dates';
 import { usePlayer } from '@/lib/player/context';
+import { t } from '@/lib/i18n';
 
 /** Protocol 2: the track keeps running while you live your day and use the app. */
 export function MiniPlayer() {
@@ -23,10 +24,10 @@ export function MiniPlayer() {
     <View style={[styles.bar, { bottom }]}>
       <Pressable accessibilityRole="button" style={styles.label} onPress={() => router.navigate('/metatrack')}>
         <Icon name="wave" size={18} color={colors.gold} />
-        <Text style={[text.strong, { color: night.text }]}>MetaTrack</Text>
+        <Text style={[text.strong, { color: night.text }]}>{t('MetaTrack')}</Text>
         <Text style={[text.caption, { color: night.soft, fontVariant: ['tabular-nums'] }]}>{formatClock(elapsed)}</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Pause MetaTrack" onPress={toggle} style={styles.pause}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Pause MetaTrack')} onPress={toggle} style={styles.pause}>
         <Icon name="pause" size={18} color={night.text} />
       </Pressable>
     </View>

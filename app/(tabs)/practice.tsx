@@ -8,35 +8,36 @@ import { Heading, Screen, text } from '@/components/ui';
 import { colors, radii } from '@/constants/EtherealModernism';
 import { getMethod, laws, type MethodId } from '@/constants/methods';
 import { methodHref } from '@/lib/guide';
+import { t } from '@/lib/i18n';
 
 type Item = { title: string; note: string; href: string };
 type Door = { id: string; icon: IconName; title: string; when: string; items: Item[] };
 
 const method = (id: MethodId): Item => {
   const found = getMethod(id)!;
-  return { title: found.title, note: `${found.minutes} min · ${found.tagline}`, href: methodHref(id) };
+  return { title: t(found.title), note: `${t('{count} min', { count: found.minutes })} · ${t(found.tagline)}`, href: methodHref(id) };
 };
 
 /** Sixteen practices behind three plain questions: nobody has to know the theory to choose. */
-const doors: Door[] = [
+const doors = (): Door[] => [
   {
     id: 'release',
     icon: 'wave',
-    title: 'Let go',
-    when: 'Something is heavy, charged or keeps repeating',
+    title: t('Let go'),
+    when: t('Something is heavy, charged or keeps repeating'),
     items: [
-      { title: 'I feel bad', note: '3 min · Name it, find it in the body, release it', href: '/flow/emotional-support' },
-      { title: 'Evening Release', note: '10–30 min · Everything charged from today', href: '/practice/evening-release' },
-      { title: 'Program Library', note: 'Statements by life sphere, one card at a time', href: '/library' },
-      { title: 'Secondary Gains', note: '5 min · What keeps a situation in place', href: '/practice/secondary-gains' },
+      { title: t('I feel bad'), note: t('3 min · Name it, find it in the body, release it'), href: '/flow/emotional-support' },
+      { title: t('Evening Release'), note: t('10–30 min · Everything charged from today'), href: '/practice/evening-release' },
+      { title: t('Program Library'), note: t('Statements by life sphere, one card at a time'), href: '/library' },
+      { title: t('Secondary Gains'), note: t('5 min · What keeps a situation in place'), href: '/practice/secondary-gains' },
       method('backtrack'),
     ],
   },
   {
     id: 'create',
     icon: 'star',
-    title: 'Create',
-    when: 'I want something, or want to know what I want',
+    title: t('Create'),
+    when: t('I want something, or want to know what I want'),
     items: [
       method('workshop'),
       method('conscious-creation'),
@@ -50,8 +51,8 @@ const doors: Door[] = [
   {
     id: 'allow',
     icon: 'wind',
-    title: 'Allow',
-    when: 'I am tense, controlling or wanting too hard',
+    title: t('Allow'),
+    when: t('I am tense, controlling or wanting too hard'),
     items: [method('allowing'), method('sufficiency'), method('observer'), method('breath')],
   },
 ];
@@ -63,9 +64,9 @@ export default function PracticeScreen() {
   return (
     <Screen>
       <View style={{ paddingTop: 8 }}>
-        <Heading title="What is true right now?" />
+        <Heading title={t('What is true right now?')} />
       </View>
-      {doors.map((door) => {
+      {doors().map((door) => {
         const expanded = open === door.id;
         return (
           <View key={door.id} style={styles.door}>
@@ -103,8 +104,8 @@ export default function PracticeScreen() {
       <View style={{ gap: 14, paddingHorizontal: 4, paddingTop: 4 }}>
         {Object.values(laws).map((law) => (
           <Text key={law.title} style={text.caption}>
-            <Text style={{ fontWeight: '600', color: colors.onSurface }}>{law.title}. </Text>
-            {law.idea}
+            <Text style={{ fontWeight: '600', color: colors.onSurface }}>{t(law.title)}. </Text>
+            {t(law.idea)}
           </Text>
         ))}
       </View>

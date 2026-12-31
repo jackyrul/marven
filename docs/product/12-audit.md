@@ -13,11 +13,17 @@
 - Icons were missing on the web; the app icon was the Expo template.
 - Saving errors were silent; there was no backup.
 
+## Fixed in the move to Cloudflare
+
+- Anyone could open the site and download the recordings. Now there is a login, and the recordings come only from private storage after signing in.
+- Notes lived on one phone. Now they are kept in the account and on the phone, and open offline.
+- Explanations looked like input fields.
+- The app speaks Russian and English, and the library uses the owner's original Russian lines.
+
 ## Worth doing next, in this order
 
-1. **Reminders.** The method insists on them. iOS web push works for an installed app; it needs a small sender (GitHub Actions cron, like speech-app, or a Cloudflare Worker) and a place to keep the subscription.
-2. **Sync or automatic backup.** Data lives on one phone. A private Gist is the smallest step.
-3. **Remaining Gene Keys** once the owner sends the documents, plus choosing one's own keys.
-4. **Weekly review** by the guide: what repeated, what softened, one suggestion.
-5. **Read the translations.** About 1,700 lines were translated from Russian in one pass; a Russian version of the library is worth considering.
-6. **Expo SDK upgrade.** SDK 54 is behind; the expo-router patch in `patches/` has to be checked again when upgrading.
+1. **Reminders.** The method insists on them. iOS web push works for an installed app; the sender can be a cron trigger of the same Worker, with the subscription in D1.
+2. **Remaining Gene Keys** once the owner sends the documents, plus choosing one's own keys.
+3. **Weekly review** by the guide: what repeated, what softened, one suggestion.
+4. **Read the translations.** The English library was translated from Russian in one pass, and the Russian interface was written in one pass. The owner should correct what sounds wrong.
+5. **Expo SDK upgrade.** SDK 54 is behind; the expo-router patch in `patches/` has to be checked again when upgrading.

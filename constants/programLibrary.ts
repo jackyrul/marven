@@ -8,7 +8,9 @@ import { moneyPrograms } from '@/constants/programs/money';
 import { parenthoodPrograms } from '@/constants/programs/parenthood';
 import { realityPrograms } from '@/constants/programs/reality';
 import { relationshipsPrograms } from '@/constants/programs/relationships';
+import { russianPrograms } from '@/constants/programs/ru';
 import { successPrograms } from '@/constants/programs/success';
+import { getLanguage, t } from '@/lib/i18n';
 
 export type SphereId =
   | 'money'
@@ -136,18 +138,14 @@ const NOT_ALLOWED = /^I am allowed to (.+?) \(not\) \/.*$/;
 
 /**
  * The source table marks healthy statements with "(no)": they are a program when they feel untrue.
- * On a card that reads as a riddle, so the statement and the question are split apart.
+ * On a card that reads as a riddle, so the statement and the question are split apart. The marks are
+ * read from the English text; the Russian list has the same order and no marks.
  */
-export function describeProgram(text: string): { statement: string; untrue: boolean; title: string } {
+export function describeProgram(sphere: ProgramSphere, index: number): { statement: string; untrue: boolean; title: string } {
+  const text = sphere.programs[index];
   const notAllowed = text.match(NOT_ALLOWED);
-  if (notAllowed) {
-    const statement = `I am not allowed to ${notAllowed[1]}`;
-    return { statement, untrue: false, title: statement };
-  }
-  if (INVERTED.test(text)) {
-    const statement = text.replace(INVERTED, '');
-    return { statement, untrue: true, title: `“${statement}” does not feel true` };
-  }
-  const statement = text.replace(EXPECTED_NO, '');
-  return { statement, untrue: false, title: statement };
+  const untrue = !notAllowed && INVERTED.test(text);
+  const english = notAllowed ? `I am not allowed to ${notAllowed[1]}` : text.replace(INVERTED, '').replace(EXPECTED_NO, '');
+  const statement = getLanguage() === 'ru' ? russianPrograms[sphere.id][index] : english;
+  return { statement, untrue, title: untrue ? t('“{statement}” does not feel true', { statement }) : statement };
 }
