@@ -2,6 +2,7 @@
  * Pure data model: types, validation and state transitions.
  * No React, no storage — everything here is covered by tests/model.test.ts.
  */
+import { t } from '@/lib/i18n';
 import { createId } from '@/lib/id';
 
 export type BlockStatus = 'Active' | 'Softened' | 'Released';
@@ -77,7 +78,9 @@ export type OnboardingPath = 'clear' | 'discover' | 'release';
 export type OnboardingState = { completed: boolean; path: OnboardingPath | null };
 
 export type TrackId = 'v2' | 'v1';
-export type Settings = { track: TrackId };
+export type Language = 'en' | 'ru';
+/** No language chosen yet means the language of the phone. */
+export type Settings = { track: TrackId; language: Language | null };
 
 export type PersistedState = {
   currentIntention: string;
@@ -136,7 +139,7 @@ export function createDefaultState(): PersistedState {
     journalEntries: [],
     desires: [],
     libraryCursor: {},
-    settings: { track: 'v2' },
+    settings: { track: 'v2', language: null },
   };
 }
 
@@ -227,7 +230,10 @@ export function normalizeState(value: unknown): PersistedState | null {
     libraryCursor: Object.fromEntries(
       Object.entries(cursor).filter((entry): entry is [string, number] => isNum(entry[1]) && entry[1] >= 0)
     ),
-    settings: { track: settings.track === 'v1' ? 'v1' : 'v2' },
+    settings: {
+      track: settings.track === 'v1' ? 'v1' : 'v2',
+      language: settings.language === 'ru' || settings.language === 'en' ? settings.language : null,
+    },
   };
 }
 
@@ -249,7 +255,7 @@ export function buildBlock(input: NewBlock, currentIntention: string, now = Date
   const intensity = clampIntensity(input.intensity, 1);
   return {
     id: createId('b'),
-    title: input.title?.trim() || (input.body ? `${input.emotion} in ${input.body.toLowerCase()}` : input.emotion),
+    title: input.title?.trim() || (input.body ? t('{emotion} in {body}', { emotion: t(input.emotion), body: t(input.body).toLowerCase() }) : t(input.emotion)),
     emotion: input.emotion,
     body: input.body,
     thought: input.thought.trim(),

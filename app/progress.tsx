@@ -8,6 +8,7 @@ import { patternRecords } from '@/lib/ai/context';
 import { useAiAccount } from '@/lib/ai/key';
 import type { Patterns } from '@/lib/ai/schemas';
 import { useAi } from '@/lib/ai/useAi';
+import { t, tn } from '@/lib/i18n';
 import { useAppState } from '@/state/AppState';
 
 export default function PatternsScreen() {
@@ -33,8 +34,8 @@ export default function PatternsScreen() {
   if (blocks.length === 0) {
     return (
       <Screen onBack={goBack}>
-        <Heading title="Patterns need a few blocks first" body="Name what charges you for a couple of days. Then you will see what comes back." />
-        <Button label="Name a feeling" onPress={() => router.push('/flow/emotional-support')} />
+        <Heading title={t('Patterns need a few blocks first')} body={t('Name what charges you for a couple of days. Then you will see what comes back.')} />
+        <Button label={t('Name a feeling')} onPress={() => router.push('/flow/emotional-support')} />
       </Screen>
     );
   }
@@ -42,15 +43,15 @@ export default function PatternsScreen() {
   return (
     <Screen onBack={goBack}>
       <Heading
-        title={softer > 0 ? `What you worked with is ${softer}% softer` : 'What comes up for you'}
-        body={softer > 0 ? `Across ${worked.length} ${worked.length === 1 ? 'block' : 'blocks'} and ${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'}.` : undefined}
+        title={softer > 0 ? t('What you worked with is {percent}% softer', { percent: softer }) : t('What comes up for you')}
+        body={softer > 0 ? `${tn(worked.length, '{count} block', '{count} blocks')} · ${tn(sessions.length, '{count} session', '{count} sessions')}` : undefined}
       />
       <Panel>
-        <Text style={text.strong}>What comes up most</Text>
+        <Text style={text.strong}>{t('What comes up most')}</Text>
         {top.map(([emotion, count]) => (
           <View key={emotion} style={{ gap: 5 }}>
             <View style={styles.between}>
-              <Text style={text.body}>{emotion}</Text>
+              <Text style={text.body}>{t(emotion)}</Text>
               <Text style={text.body}>{count}</Text>
             </View>
             <View style={styles.track}>
@@ -65,13 +66,13 @@ export default function PatternsScreen() {
           <Text style={[text.body, { color: colors.onSurface, fontSize: 18, lineHeight: 27 }]}>{patterns.summary}</Text>
           {patterns.themes.map((theme) => (
             <Panel key={theme.belief}>
-              <Eyebrow>Maybe underneath</Eyebrow>
+              <Eyebrow>{t('Maybe underneath')}</Eyebrow>
               <Text style={text.section}>{theme.belief}</Text>
               <Text style={text.body}>{theme.evidence}</Text>
               <Button
                 kind="secondary"
                 icon="plus"
-                label="This is mine, add it"
+                label={t('This is mine, add it')}
                 onPress={() => {
                   const block = store.createBlock({ title: theme.belief, emotion: 'Core belief', body: '', thought: '', intensity: 7, source: 'guide' });
                   router.push(`/blocks/${block.id}` as Href);
@@ -87,11 +88,11 @@ export default function PatternsScreen() {
           kind={patterns ? 'quiet' : 'primary'}
           icon="star"
           busy={busy}
-          label={busy ? 'Looking for the thread…' : patterns ? 'Look again' : 'Find what connects them'}
+          label={busy ? t('Looking for the thread…') : patterns ? t('Look again') : t('Find what connects them')}
           onPress={() => void run((claude) => claude.findPatterns(patternRecords(store))).then((found) => found && setPatterns(found))}
         />
       ) : (
-        <Button kind="secondary" icon="star" label="Add a Claude key to find what connects them" onPress={() => router.push('/settings')} />
+        <Button kind="secondary" icon="star" label={t('Add a Claude key to find what connects them')} onPress={() => router.push('/settings')} />
       )}
     </Screen>
   );

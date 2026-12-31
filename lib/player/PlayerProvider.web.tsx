@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 
 import { PlayerContext, type Player } from '@/lib/player/context';
+import { fetchRecording } from '@/lib/player/recordings.web';
 import { tracks } from '@/lib/player/tracks';
 import { useClock } from '@/lib/player/useClock';
 import { repeatWav } from '@/lib/player/wav';
-import { BASE_URL } from '@/lib/version';
 import { useAppState, type TrackId } from '@/state/AppState';
 
 /** About six minutes of seamless sound per wrap, and still light enough for a phone. */
@@ -14,24 +14,10 @@ const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYA
 
 const cache = new Map<TrackId, Promise<string>>();
 
-/** Kept on the device after the first download, so the track also plays offline. */
-async function fetchLoop(uri: string): Promise<Blob> {
-  const saved = 'caches' in window ? await caches.open('marven-audio').catch(() => null) : null;
-  const hit = await saved?.match(uri);
-  if (hit) return hit.blob();
-  const response = await fetch(uri);
-  if (!response.ok) throw new Error(`Track: HTTP ${response.status}`);
-  // A full disk must not stop the sound: playing matters more than saving.
-  await saved?.put(uri, response.clone()).catch(() => undefined);
-  return response.blob();
-}
-
 function loadTrack(id: TrackId): Promise<string> {
   const known = cache.get(id);
   if (known) return known;
-  const source = tracks[id].source;
-  const uri = typeof source === 'object' ? source.uri : String(source);
-  const pending = fetchLoop(uri)
+  const pending = fetchRecording(id)
     .then((loop) => repeatWav(loop, LOOPS))
     .then((blob) => URL.createObjectURL(blob));
   cache.set(id, pending);
@@ -123,7 +109,7 @@ export function PlayerProvider({ children }: PropsWithChildren) {
       title: 'MetaTrack',
       artist: tracks[track].title,
       album: 'Marven',
-      artwork: [{ src: `${BASE_URL}/icons/icon-512.png`, sizes: '512x512', type: 'image/png' }],
+      artwork: [{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }],
     });
     session.setActionHandler('play', play);
     session.setActionHandler('pause', pause);

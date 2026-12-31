@@ -6,6 +6,7 @@ import { colors } from '@/constants/EtherealModernism';
 import { formatClock } from '@/lib/dates';
 import { usePlayer } from '@/lib/player/context';
 import { tracks } from '@/lib/player/tracks';
+import { t } from '@/lib/i18n';
 import type { TrackId } from '@/state/AppState';
 
 export function PlayerControls() {
@@ -16,9 +17,9 @@ export function PlayerControls() {
     return (
       <View style={{ gap: 12, alignItems: 'center' }}>
         <Text style={[text.body, { color: night.soft, textAlign: 'center' }]}>
-          The track did not load. It needs a connection the first time, then it works offline.
+          {t('The track did not load. It needs a connection the first time, then it works offline.')}
         </Text>
-        <Button kind="gold" label="Load again" onPress={player.retry} />
+        <Button kind="gold" label={t('Load again')} onPress={player.retry} />
       </View>
     );
   }
@@ -27,7 +28,7 @@ export function PlayerControls() {
     <View style={{ alignItems: 'center', gap: 14 }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={player.playing ? 'Pause MetaTrack' : 'Play MetaTrack'}
+        accessibilityLabel={player.playing ? t('Pause MetaTrack') : t('Play MetaTrack')}
         onPress={player.toggle}
         style={({ pressed }) => [styles.play, player.playing ? styles.playOn : null, pressed ? { opacity: 0.85 } : null]}>
         {waiting ? (
@@ -47,10 +48,10 @@ export function TrackPicker() {
     <View style={{ gap: 8 }}>
       <Chips>
         {(Object.keys(tracks) as TrackId[]).map((id) => (
-          <Chip key={id} dark label={tracks[id].title} active={id === track} onPress={() => selectTrack(id)} />
+          <Chip key={id} dark label={t(tracks[id].title)} active={id === track} onPress={() => selectTrack(id)} />
         ))}
       </Chips>
-      <Text style={[text.caption, { color: night.soft }]}>{tracks[track].note}</Text>
+      <Text style={[text.caption, { color: night.soft }]}>{t(tracks[track].note)}</Text>
     </View>
   );
 }

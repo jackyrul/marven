@@ -3,14 +3,23 @@
   "configurations": [
     {
       "name": "web-build",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["scripts/serve-dist.mjs"],
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "preview"
+      ],
       "port": 8099
     },
     {
       "name": "expo-web",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["expo", "start", "--web", "--port", "8097", "--offline"],
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--web",
+        "--port",
+        "8097",
+        "--offline"
+      ],
       "port": 8097
     }
   ]

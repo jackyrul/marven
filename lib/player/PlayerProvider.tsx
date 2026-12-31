@@ -2,14 +2,14 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-au
 import { useEffect, useMemo, type PropsWithChildren } from 'react';
 
 import { PlayerContext, type Player } from '@/lib/player/context';
-import { tracks } from '@/lib/player/tracks';
+import { recordings } from '@/lib/player/recordings';
 import { useClock } from '@/lib/player/useClock';
 import { useAppState } from '@/state/AppState';
 
 export function PlayerProvider({ children }: PropsWithChildren) {
   const { settings, updateSettings } = useAppState();
   const track = settings.track;
-  const player = useAudioPlayer(tracks[track].source);
+  const player = useAudioPlayer(recordings[track]);
   const { isLoaded, playing } = useAudioPlayerStatus(player);
   const { elapsed, reset } = useClock(playing);
 
@@ -31,7 +31,7 @@ export function PlayerProvider({ children }: PropsWithChildren) {
       pause: () => player.pause(),
       resetClock: reset,
       selectTrack: (next) => updateSettings({ track: next }),
-      retry: () => player.replace(tracks[track].source),
+      retry: () => player.replace(recordings[track]),
     }),
     [track, isLoaded, playing, elapsed, player, reset, updateSettings]
   );

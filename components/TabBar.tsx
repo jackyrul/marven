@@ -9,6 +9,7 @@ import { text } from '@/components/ui';
 import { colors, radii } from '@/constants/EtherealModernism';
 import { methodHref } from '@/lib/guide';
 import { usePlayer } from '@/lib/player/context';
+import { t } from '@/lib/i18n';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -32,7 +33,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
             <Pressable
               key={route.key}
               accessibilityRole="tab"
-              accessibilityLabel={tab.label}
+              accessibilityLabel={t(tab.label)}
               accessibilityState={{ selected: active }}
               onPress={() => {
                 const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -40,12 +41,12 @@ export function TabBar({ state, navigation }: TabBarProps) {
               }}
               style={[styles.tab, active ? styles.tabActive : null]}>
               <Icon name={tab.icon} size={21} color={active ? colors.primary : '#85838c'} />
-              <Text style={[styles.tabText, active ? { color: colors.primary } : null]}>{tab.label}</Text>
+              <Text style={[styles.tabText, active ? { color: colors.primary } : null]}>{t(tab.label)}</Text>
             </Pressable>
           );
         })}
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Quick actions" onPress={() => setOpen(true)} style={styles.plus}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Quick actions')} onPress={() => setOpen(true)} style={styles.plus}>
         <Icon name="plus" size={26} color="#241c00" />
       </Pressable>
       <QuickActions open={open} onClose={() => setOpen(false)} />
@@ -62,26 +63,26 @@ function QuickActions({ open, onClose }: { open: boolean; onClose: () => void })
     router.push(href as Href);
   };
   const actions: { icon: IconName; title: string; note: string; onPress: () => void }[] = [
-    { icon: 'heart', title: 'I feel bad', note: 'Name it and release it', onPress: () => go('/flow/emotional-support') },
-    { icon: 'message', title: 'Tell the guide', note: 'Say it in your own words, it sorts it out', onPress: () => go('/guide') },
+    { icon: 'heart', title: t('I feel bad'), note: t('Name it and release it'), onPress: () => go('/flow/emotional-support') },
+    { icon: 'message', title: t('Tell the guide'), note: t('Say it in your own words, it sorts it out'), onPress: () => go('/guide') },
     {
       icon: playing ? 'pause' : 'play',
-      title: playing ? 'Pause MetaTrack' : 'Play MetaTrack',
-      note: 'In the background, while you live your day',
+      title: playing ? t('Pause MetaTrack') : t('Play MetaTrack'),
+      note: t('In the background, while you live your day'),
       onPress: () => {
         // The first tap must start the sound itself, or iOS will block it.
         toggle();
         onClose();
       },
     },
-    { icon: 'plus', title: 'New segment', note: 'Choose how the next part of the day goes', onPress: () => go(methodHref('segment')) },
+    { icon: 'plus', title: t('New segment'), note: t('Choose how the next part of the day goes'), onPress: () => go(methodHref('segment')) },
   ];
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" style={styles.backdrop} onPress={onClose} />
+      <Pressable accessibilityLabel={t('Close')} style={styles.backdrop} onPress={onClose} />
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 14) + 8 }]}>
         <View style={styles.handle} />
-        <Text style={[text.section, { paddingHorizontal: 4, paddingBottom: 6 }]}>What do you need?</Text>
+        <Text style={[text.section, { paddingHorizontal: 4, paddingBottom: 6 }]}>{t('What do you need?')}</Text>
         {actions.map((action) => (
           <Pressable
             key={action.title}

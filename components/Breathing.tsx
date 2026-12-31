@@ -4,6 +4,7 @@ import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native
 import { Button, Chip, Chips, text } from '@/components/ui';
 import { colors } from '@/constants/EtherealModernism';
 import { formatClock } from '@/lib/dates';
+import { t } from '@/lib/i18n';
 
 /** A quiet countdown with a breathing circle: about five seconds in, five seconds out. */
 export function StayTimer({ minutes, phrase, onDone }: { minutes: number[]; phrase: string; onDone: () => void }) {
@@ -47,13 +48,13 @@ export function StayTimer({ minutes, phrase, onDone }: { minutes: number[]; phra
         <>
           <Chips>
             {minutes.map((value) => (
-              <Chip key={value} label={`${value} min`} active={value === chosen} onPress={() => setChosen(value)} />
+              <Chip key={value} label={t('{count} min', { count: value })} active={value === chosen} onPress={() => setChosen(value)} />
             ))}
           </Chips>
-          <Button label="Begin" icon="play" onPress={() => setEndsAt(Date.now() + chosen * 60_000)} style={{ alignSelf: 'stretch' }} />
+          <Button label={t('Begin')} icon="play" onPress={() => setEndsAt(Date.now() + chosen * 60_000)} style={{ alignSelf: 'stretch' }} />
         </>
       ) : null}
-      <Button kind="quiet" label={endsAt === null ? 'Skip this step' : 'I am ready, continue'} onPress={onDone} />
+      <Button kind="quiet" label={endsAt === null ? t('Skip this step') : t('I am ready, continue')} onPress={onDone} />
     </View>
   );
 }

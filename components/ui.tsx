@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import type { IconName } from '@/components/iconPaths';
 import { colors, radii, typography } from '@/constants/EtherealModernism';
+import { t } from '@/lib/i18n';
 
 export const night = { background: '#0f1221', panel: 'rgba(33, 37, 62, 0.72)', line: 'rgba(199, 197, 205, 0.24)', text: '#ffffff', soft: '#c3c7dc' };
 
@@ -50,7 +51,7 @@ export function Screen({
         {onBack || right ? (
           <View style={styles.topBar}>
             {onBack ? (
-              <IconButton icon="back" label="Back" onPress={onBack} color={dark ? night.soft : colors.primary} />
+              <IconButton icon="back" label={t('Go back')} onPress={onBack} color={dark ? night.soft : colors.primary} />
             ) : (
               <View />
             )}
@@ -81,6 +82,11 @@ export function Eyebrow({ children, color }: PropsWithChildren<{ color?: string 
 
 export function Panel({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
   return <View style={[styles.panel, style]}>{children}</View>;
+}
+
+/** Words to read. No box around them: a Panel holding only text looks like a Field to type in. */
+export function Note({ children }: PropsWithChildren) {
+  return <View style={styles.note}>{children}</View>;
 }
 
 export function Button(props: {
@@ -191,7 +197,7 @@ export function IntensityPicker(props: {
             <Pressable
               key={value}
               accessibilityRole="button"
-              accessibilityLabel={`${value} out of 10`}
+              accessibilityLabel={t('{value} out of 10', { value })}
               accessibilityState={{ selected: active }}
               onPress={() => props.onChange(value)}
               style={[
@@ -252,13 +258,11 @@ export function ErrorNote({ children }: PropsWithChildren) {
 export function SupportCard() {
   return (
     <Panel style={{ borderColor: 'rgba(186,26,26,0.35)', backgroundColor: '#fff6f4', gap: 10 }}>
-      <Text style={styles.linkTitle}>You do not have to carry this alone</Text>
+      <Text style={styles.linkTitle}>{t('You do not have to carry this alone')}</Text>
       <Text style={styles.body}>
-        If you are thinking about ending your life or hurting yourself, please talk to a person now, before any
-        practice. Call your local emergency number, or find a free crisis line in your country. Tell someone close
-        where you are.
+        {t('If you are thinking about ending your life or hurting yourself, please talk to a person now, before any practice. Call your local emergency number, or find a free crisis line in your country. Tell someone close where you are.')}
       </Text>
-      <Button label="Find a crisis line" onPress={() => void Linking.openURL('https://findahelpline.com')} />
+      <Button label={t('Find a crisis line')} onPress={() => void Linking.openURL('https://findahelpline.com')} />
     </Panel>
   );
 }
@@ -280,6 +284,7 @@ const styles = StyleSheet.create({
   caption: text.caption,
   eyebrow: { ...typography.labelMd, fontSize: 12, lineHeight: 16, letterSpacing: 1.4, textTransform: 'uppercase', color: colors.secondary },
   panel: { backgroundColor: colors.softIvory, borderRadius: radii.card, borderWidth: 1, borderColor: 'rgba(199,197,205,0.35)', padding: 18, gap: 12 },
+  note: { borderLeftWidth: 2, borderLeftColor: colors.gold, paddingLeft: 16, gap: 8 },
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 50, paddingHorizontal: 20, paddingVertical: 12, borderRadius: radii.pill, borderWidth: 1, borderColor: 'transparent' },
   buttonText: { ...typography.labelMd, fontSize: 15, letterSpacing: 0.2, textAlign: 'center', flexShrink: 1 },
   primary: { backgroundColor: colors.primary },

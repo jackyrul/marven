@@ -5,6 +5,7 @@ import { Button, Field, Heading, Panel, Screen, SupportCard, text, useGoBack } f
 import { getMethod } from '@/constants/methods';
 import { formatWhen } from '@/lib/dates';
 import { needsSupport } from '@/lib/safety';
+import { t } from '@/lib/i18n';
 import { useAppState, type JournalEntryRecord } from '@/state/AppState';
 
 const PAGE = 20;
@@ -17,12 +18,12 @@ export default function JournalScreen() {
 
   return (
     <Screen onBack={goBack}>
-      <Heading title="Journal" />
-      <Field value={draft} onChangeText={setDraft} minHeight={90} placeholder="What do you notice right now?" />
+      <Heading title={t('Journal')} />
+      <Field value={draft} onChangeText={setDraft} minHeight={90} placeholder={t('What do you notice right now?')} />
       {needsSupport(draft) ? <SupportCard /> : null}
       {draft.trim() ? (
         <Button
-          label="Save"
+          label={t('Save')}
           onPress={() => {
             addJournalEntry({ kind: 'insight', content: draft });
             setDraft('');
@@ -30,7 +31,7 @@ export default function JournalScreen() {
         />
       ) : null}
       {journalEntries.length === 0 ? (
-        <Text style={text.body}>Your notes and finished practices will be kept here.</Text>
+        <Text style={text.body}>{t('Your notes and finished practices will be kept here.')}</Text>
       ) : (
         <View style={{ gap: 10 }}>
           {journalEntries.slice(0, shown).map((entry) => (
@@ -38,7 +39,7 @@ export default function JournalScreen() {
           ))}
         </View>
       )}
-      {journalEntries.length > shown ? <Button kind="quiet" label="Earlier" onPress={() => setShown(shown + PAGE)} /> : null}
+      {journalEntries.length > shown ? <Button kind="quiet" label={t('Earlier')} onPress={() => setShown(shown + PAGE)} /> : null}
     </Screen>
   );
 }
@@ -50,13 +51,13 @@ function Entry({ entry }: { entry: JournalEntryRecord }) {
     <Panel>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ gap: 6 }}>
         <Text style={text.caption}>
-          {[getMethod(entry.methodId)?.title ?? 'Note', formatWhen(entry.createdAt)].join(' · ')}
+          {[t(getMethod(entry.methodId)?.title ?? 'Note'), formatWhen(entry.createdAt)].join(' · ')}
         </Text>
         <Text numberOfLines={open ? undefined : 4} style={text.body}>
           {entry.content}
         </Text>
       </Pressable>
-      {open ? <Button kind="quiet" icon="trash" label="Delete entry" onPress={() => deleteJournalEntry(entry.id)} /> : null}
+      {open ? <Button kind="quiet" icon="trash" label={t('Delete entry')} onPress={() => deleteJournalEntry(entry.id)} /> : null}
     </Panel>
   );
 }

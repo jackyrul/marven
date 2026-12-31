@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui';
 import { usePlayer } from '@/lib/player/context';
-import { BASE_URL, BUILD_ID } from '@/lib/version';
+import { BUILD_ID } from '@/lib/version';
+import { t } from '@/lib/i18n';
 
 /**
  * An installed app is rarely reopened from scratch: iOS brings the old page back. So each time it
@@ -17,11 +18,11 @@ export function UpdateNotice() {
 
   useEffect(() => {
     if (BUILD_ID === 'dev') return;
-    navigator.serviceWorker?.register(`${BASE_URL}/sw.js`).catch(() => undefined);
+    navigator.serviceWorker?.register('/sw.js').catch(() => undefined);
     const check = async () => {
       if (document.visibilityState !== 'visible') return;
       try {
-        const response = await fetch(`${BASE_URL}/version.json`, { cache: 'no-store' });
+        const response = await fetch('/version.json', { cache: 'no-store' });
         const { build } = (await response.json()) as { build?: string };
         if (build && build !== BUILD_ID) setStale(true);
       } catch {
@@ -37,7 +38,7 @@ export function UpdateNotice() {
   if (!stale || playing) return null;
   return (
     <View style={[styles.wrap, { top: insets.top + 8 }]}>
-      <Button kind="gold" icon="rewind" label="New version is ready. Update" onPress={() => window.location.reload()} />
+      <Button kind="gold" icon="rewind" label={t('New version is ready. Update')} onPress={() => window.location.reload()} />
     </View>
   );
 }
